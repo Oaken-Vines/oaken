@@ -1,0 +1,11 @@
+# OAKEN website
+- [x] Build complete editorial landing page and supporting contact/legal pages.
+- [x] Store all product, botanical, lifestyle and packaging imagery as local files in `src/assets/`.
+- [x] Add one front-and-back concept image in 250 mL and 355 mL beneath Our Story; keep existing can photographs unchanged.
+- [x] Implement United States and Canada age verification with province-specific limits, decline and eligibility tests.
+- [x] Add email integration boundary and honest unavailable state.
+- [x] Add a dedicated /collection page presenting each blend in detail.
+- [x] Add an honest /availability page for where OAKEN will be sold.
+- [x] List all ten Canadian provinces as planned, focused on major urban cities and marked not yet available.
+- [ ] Connect launch emails; blocked on email service selection and credentials.
+- [x] Verify desktop/mobile experience, tests and save changes.
