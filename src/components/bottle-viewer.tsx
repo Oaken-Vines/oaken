@@ -14,9 +14,11 @@ export type BottleViewerProps = {
  * Real WebGL bottle viewer (Three.js, lazy-loaded).
  * Squat apothecary bottle direction for the 750 mL, 10% alc./vol. bottle:
  * broad rounded shoulders, short neck, thick glass lip and a natural cork
- * stopper, with the liquid visible through the glass. The ornate shield
- * label is a starting point to finalise and is deliberately somewhat
- * different from the can labels. Working size to confirm.
+ * stopper. The glass itself is clear and transparent; the colour comes
+ * only from the liquid inside, which stops at a fill line below the
+ * shoulder so the shoulder and neck stay clear. The front label keeps
+ * its content in a new tall arch die-cut shape with a gold edge.
+ * Working size to confirm.
  */
 
 const FOREST = "#1e4634";
@@ -65,19 +67,16 @@ function drawSpaced(
   ctx.textAlign = previous;
 }
 
-function shieldPath(ctx: CanvasRenderingContext2D, cx: number, top: number, w: number, h: number) {
+function archPath(ctx: CanvasRenderingContext2D, cx: number, top: number, w: number, h: number) {
   const left = cx - w / 2;
   const right = cx + w / 2;
   const bottom = top + h;
+  const radius = w / 2;
   ctx.beginPath();
-  ctx.moveTo(left + w * 0.16, top + h * 0.1);
-  ctx.quadraticCurveTo(left + w * 0.16, top, cx, top);
-  ctx.quadraticCurveTo(right - w * 0.16, top, right - w * 0.16, top + h * 0.1);
-  ctx.lineTo(right, top + h * 0.24);
-  ctx.quadraticCurveTo(right, top + h * 0.62, right - w * 0.14, top + h * 0.82);
-  ctx.quadraticCurveTo(cx + w * 0.18, bottom, cx, bottom);
-  ctx.quadraticCurveTo(cx - w * 0.18, bottom, left + w * 0.14, top + h * 0.82);
-  ctx.quadraticCurveTo(left, top + h * 0.62, left, top + h * 0.24);
+  ctx.moveTo(left, bottom);
+  ctx.lineTo(left, top + radius);
+  ctx.arc(cx, top + radius, radius, Math.PI, 0);
+  ctx.lineTo(right, bottom);
   ctx.closePath();
 }
 
@@ -164,8 +163,6 @@ function drawTreeInCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number,
   ctx.beginPath();
   ctx.arc(cx, cy, radius - 9, 0, Math.PI * 2);
   ctx.stroke();
-
-  // Outline tree: scalloped canopy, branches and stem.
   const canopyCy = cy - radius * 0.18;
   ctx.strokeStyle = FOREST;
   ctx.lineWidth = 4.2;
@@ -222,102 +219,112 @@ async function buildFrontLabel(props: BottleViewerProps): Promise<HTMLCanvasElem
   const sans = '"DM Sans", Helvetica, Arial, sans-serif';
   const cx = 512;
 
-  // Botanical wreath behind the shield, leaves and fruit in blend colours.
-  const random = seededRandom(props.flavourName.length * 977 + 31);
-  const greens = ["#2e5b3e", "#47714c", "#6d8a52", "#385f43"];
-  for (let i = 0; i < 64; i++) {
-    const t = i / 64;
-    const angle = t * Math.PI * 2;
-    const rx = 392 + Math.sin(angle * 3) * 22;
-    const ry = 520 + Math.cos(angle * 2) * 18;
-    const x = cx + Math.cos(angle) * rx;
-    const y = 650 + Math.sin(angle) * ry;
-    if (y < 150) continue;
-    drawLeaf(ctx, x, y, 74 + random() * 58, angle + 0.7 + random() * 0.5, greens[i % greens.length]!);
-  }
-  drawOrangeSlice(ctx, 176, 318, 58);
-  drawOrangeSlice(ctx, 852, 300, 50);
-  drawOrangeSlice(ctx, 196, 1128, 44);
-  drawOrangeSlice(ctx, 832, 1128, 44);
-  drawFlower(ctx, 168, 1010, 58, props.colour);
-  drawFlower(ctx, 858, 930, 50, props.colour);
-  drawFlower(ctx, 210, 610, 38, props.colour);
-  drawFlower(ctx, 822, 560, 34, "#b8543e");
-
-  // Cream shield with gold trim.
+  // Same label content, new die-cut shape: a tall arch with rounded top
+  // and a gold edge following the silhouette, readable against the liquid.
+  const labelTop = 36;
+  const labelW = 748;
+  const labelH = 1208;
   ctx.save();
-  ctx.shadowColor = "rgba(60,30,10,0.28)";
+  ctx.shadowColor = "rgba(60,30,10,0.3)";
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
-  shieldPath(ctx, cx, 250, 700, 900);
-  const cream = ctx.createLinearGradient(0, 250, 0, 1130);
+  archPath(ctx, cx, labelTop, labelW, labelH);
+  const cream = ctx.createLinearGradient(0, labelTop, 0, labelTop + labelH);
   cream.addColorStop(0, "#fdf9ec");
   cream.addColorStop(1, "#f4ead2");
   ctx.fillStyle = cream;
   ctx.fill();
   ctx.restore();
-  shieldPath(ctx, cx, 250, 700, 900);
+
+  // Everything else clips inside the arch silhouette.
+  ctx.save();
+  archPath(ctx, cx, labelTop, labelW, labelH);
+  ctx.clip();
+
+  // Botanical wreath inside the arch edge: leaves down both sides and
+  // across the base, fruit and flowers in blend colours.
+  const random = seededRandom(props.flavourName.length * 977 + 31);
+  const greens = ["#2e5b3e", "#47714c", "#6d8a52", "#385f43"];
+  for (let i = 0; i < 30; i++) {
+    const y = 400 + i * 27;
+    drawLeaf(ctx, 168 + random() * 26, y, 66 + random() * 44, -0.9 + random() * 0.7, greens[i % greens.length]!);
+    drawLeaf(ctx, 856 - random() * 26, y, 66 + random() * 44, Math.PI + 0.9 - random() * 0.7, greens[(i + 2) % greens.length]!);
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = 210 + i * 40;
+    drawLeaf(ctx, x, 1196 - Math.abs(i - 7.5) * 7, 58 + random() * 36, -Math.PI / 2 + (i - 7.5) * 0.16, greens[i % greens.length]!);
+  }
+  drawOrangeSlice(ctx, 212, 372, 50);
+  drawOrangeSlice(ctx, 812, 372, 50);
+  drawOrangeSlice(ctx, 224, 1118, 42);
+  drawOrangeSlice(ctx, 800, 1118, 42);
+  drawFlower(ctx, 206, 1006, 52, props.colour);
+  drawFlower(ctx, 818, 946, 46, props.colour);
+  drawFlower(ctx, 222, 626, 34, props.colour);
+  drawFlower(ctx, 804, 576, 32, "#b8543e");
+
+  // Flavour illustration, softened, low in the label behind the text block.
+  if (illustration) {
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    const w = 520;
+    const h = (illustration.height / illustration.width) * w;
+    ctx.drawImage(illustration, cx - w / 2, 1210 - h, w, h);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Gold edge following the arch, plus a fine inner line.
+  archPath(ctx, cx, labelTop, labelW, labelH);
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = 5;
   ctx.stroke();
-  shieldPath(ctx, cx, 272, 656, 856);
+  archPath(ctx, cx, labelTop + 20, labelW - 40, labelH - 40);
   ctx.strokeStyle = "rgba(169,122,36,0.55)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Flavour illustration, softened, low in the shield behind the text block.
-  if (illustration) {
-    ctx.save();
-    shieldPath(ctx, cx, 272, 656, 856);
-    ctx.clip();
-    ctx.globalAlpha = 0.16;
-    const w = 520;
-    const h = (illustration.height / illustration.width) * w;
-    ctx.drawImage(illustration, cx - w / 2, 1130 - h, w, h);
-    ctx.restore();
-  }
-
-  drawTreeInCircle(ctx, cx, 238, 118);
+  drawTreeInCircle(ctx, cx, 240, 116);
 
   ctx.textAlign = "center";
   ctx.fillStyle = INK;
   ctx.font = `600 34px ${sans}`;
-  drawSpaced(ctx, "PREMIUM", cx, 452, 12);
+  drawSpaced(ctx, "PREMIUM", cx, 438, 12);
 
   ctx.fillStyle = FOREST;
   ctx.font = `118px ${serif}`;
-  drawSpaced(ctx, "OAKEN", cx, 568, 16);
+  drawSpaced(ctx, "OAKEN", cx, 554, 16);
 
   ctx.fillStyle = "rgba(64,72,58,0.85)";
   ctx.font = `600 31px ${sans}`;
-  drawSpaced(ctx, "BOTANICAL SPARKLING", cx, 624, 7);
+  drawSpaced(ctx, "BOTANICAL SPARKLING", cx, 610, 7);
 
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(cx - 150, 656);
-  ctx.lineTo(cx + 150, 656);
+  ctx.moveTo(cx - 150, 642);
+  ctx.lineTo(cx + 150, 642);
   ctx.stroke();
 
   ctx.fillStyle = props.colour;
   ctx.font = `92px ${serif}`;
-  drawSpaced(ctx, props.flavourName, cx, 758, 10);
+  drawSpaced(ctx, props.flavourName, cx, 744, 10);
 
   const parts = props.ingredients.split(" · ");
   ctx.fillStyle = INK;
   ctx.font = `600 33px ${sans}`;
-  drawSpaced(ctx, "INFUSED WITH", cx, 832, 5);
+  drawSpaced(ctx, "INFUSED WITH", cx, 822, 5);
   ctx.font = `500 36px ${sans}`;
   const infused = `${parts[0] ?? ""}, ${parts[1] ?? ""}`;
-  ctx.fillText(infused.toUpperCase(), cx, 884);
-  ctx.fillText(`& ${(parts[2] ?? "").toUpperCase()}.`, cx, 934);
+  ctx.fillText(infused.toUpperCase(), cx, 874);
+  ctx.fillText(`& ${(parts[2] ?? "").toUpperCase()}.`, cx, 924);
 
   ctx.font = `600 38px ${sans}`;
   ctx.fillStyle = FOREST;
-  drawSpaced(ctx, "750 ML", cx, 1022, 6);
+  drawSpaced(ctx, "750 ML", cx, 1014, 6);
   ctx.font = `700 36px ${sans}`;
   ctx.fillStyle = props.colour;
-  drawSpaced(ctx, "10% ALC./VOL.", cx, 1080, 4);
+  drawSpaced(ctx, "10% ALC./VOL.", cx, 1072, 4);
 
   return canvas;
 }
@@ -408,7 +415,7 @@ function buildBackLabel(props: BottleViewerProps): HTMLCanvasElement {
   ctx.font = `700 28px ${sans}`;
   ctx.fillStyle = FOREST;
   // Legal line sits above the back label base in the viewer copy; the
-  // statement itself is carried on the front shield as well.
+  // statement itself is carried on the front label as well.
   drawSpaced(ctx, "10% ALC./VOL. · 750 ML", cx, 940, 3);
 
   return canvas;
@@ -579,9 +586,9 @@ export function BottleViewer(props: BottleViewerProps) {
       liquidCanvas.height = 512;
       const liquidCtx = liquidCanvas.getContext("2d")!;
       const liquidGradient = liquidCtx.createLinearGradient(0, 0, 0, 512);
-      liquidGradient.addColorStop(0, "#ffffff");
-      liquidGradient.addColorStop(0.45, "#ecd9c8");
-      liquidGradient.addColorStop(1, "#9a7d68");
+      liquidGradient.addColorStop(0, "#fff6ea");
+      liquidGradient.addColorStop(0.35, "#f0dcc6");
+      liquidGradient.addColorStop(1, "#a8846c");
       liquidCtx.fillStyle = liquidGradient;
       liquidCtx.fillRect(0, 0, 512, 512);
       const liquidTexture = new THREE.CanvasTexture(liquidCanvas);
@@ -589,39 +596,65 @@ export function BottleViewer(props: BottleViewerProps) {
       const liquidMaterial = new THREE.MeshPhysicalMaterial({
         map: liquidTexture,
         color: new THREE.Color(LIQUID[propsRef.current.flavourName] ?? "#7e240e"),
-        roughness: 0.16,
-        metalness: 0,
-        clearcoat: 0.7,
-        clearcoatRoughness: 0.18,
-        envMapIntensity: 0.85,
-      });
-      const liquidPoints = profile(2.34, 0.27).map(
-        (p) => new THREE.Vector2(Math.max(0.001, p.x * 0.955), Math.min(p.y, 2.3)),
-      );
-      const liquid = addMesh(new THREE.LatheGeometry(liquidPoints, 128), liquidMaterial);
-      liquid.scale.z = DEPTH;
-      // Liquid surface disc at fill height.
-      const surface = addMesh(
-        new THREE.CircleGeometry(0.001, 72),
-        new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(LIQUID[propsRef.current.flavourName] ?? "#9e2f16"),
-          roughness: 0.05, clearcoat: 1, envMapIntensity: 1.1,
-        }),
-      );
-      surface.rotation.x = -Math.PI / 2;
-      surface.position.y = 2.3;
-      surface.scale.set(1, DEPTH, 1);
-
-      const glassMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xfff4e2,
-        roughness: 0.06,
+        roughness: 0.08,
         metalness: 0,
         transparent: true,
-        opacity: 0.27,
+        opacity: 0.96,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 0.9,
+      });
+      // Fill line: liquid stops just into the shoulder, so the shoulder
+      // and neck above it are clear glass with no colour.
+      const FILL_Y = 1.86;
+      const shoulderT = (FILL_Y - 1.68) / (2.42 - 1.68);
+      const shoulderEase = shoulderT * shoulderT * (3 - 2 * shoulderT);
+      const fillRadius = (A + (0.27 - A) * shoulderEase) * 0.955;
+      const liquidPoints = profile(2.42, 0.27)
+        .filter((p) => p.y < FILL_Y)
+        .map((p) => new THREE.Vector2(Math.max(0.001, p.x * 0.955), p.y));
+      liquidPoints.push(new THREE.Vector2(fillRadius, FILL_Y));
+      const liquid = addMesh(new THREE.LatheGeometry(liquidPoints, 128), liquidMaterial);
+      liquid.scale.z = DEPTH;
+      liquid.renderOrder = 1;
+      // Flat liquid surface at the fill line, with a bright meniscus ring
+      // where the liquid meets the glass.
+      const surfaceMaterial = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(LIQUID[propsRef.current.flavourName] ?? "#9e2f16"),
+        roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08,
+        envMapIntensity: 0.65,
+      });
+      const surface = addMesh(new THREE.CircleGeometry(fillRadius, 96), surfaceMaterial);
+      surface.rotation.x = -Math.PI / 2;
+      surface.position.y = FILL_Y;
+      surface.scale.set(1, DEPTH, 1);
+      surface.renderOrder = 2;
+      const meniscus = addMesh(
+        new THREE.TorusGeometry(fillRadius * 0.995, 0.008, 12, 128),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfff2df, roughness: 0.05, metalness: 0,
+          transparent: true, opacity: 0.35, clearcoat: 1, envMapIntensity: 1.2,
+        }),
+      );
+      meniscus.rotation.x = Math.PI / 2;
+      meniscus.position.y = FILL_Y + 0.002;
+      meniscus.scale.set(1, DEPTH, 1);
+      meniscus.renderOrder = 2;
+
+      // Clear transparent glass: no tint of its own, colour comes only
+      // from the liquid inside. Reflections carry the glass read,
+      // especially on the empty shoulder and neck above the fill line.
+      const glassMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        roughness: 0.045,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.16,
         clearcoat: 1,
-        clearcoatRoughness: 0.06,
-        envMapIntensity: 1.6,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 1.9,
         depthWrite: false,
+        side: THREE.DoubleSide,
       });
       const glassPoints = [
         ...profile(2.42, 0.27),
@@ -633,7 +666,7 @@ export function BottleViewer(props: BottleViewerProps) {
 
       // Thick glass lip ring and neck ring.
       const lipMaterial = glassMaterial.clone();
-      lipMaterial.opacity = 0.5;
+      lipMaterial.opacity = 0.38;
       const lip = addMesh(new THREE.TorusGeometry(0.29, 0.062, 28, 96), lipMaterial);
       lip.rotation.x = Math.PI / 2;
       lip.position.y = 2.52;
@@ -713,7 +746,7 @@ export function BottleViewer(props: BottleViewerProps) {
         polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide,
       });
       const backMaterial = frontMaterial.clone();
-      const frontLabel = addMesh(curvedLabel(1.18, 0.26, 1.48, false), frontMaterial);
+      const frontLabel = addMesh(curvedLabel(1.27, 0.23, 1.52, false), frontMaterial);
       frontLabel.renderOrder = 4;
       const backLabel = addMesh(curvedLabel(0.96, 0.42, 1.1, true), backMaterial);
       backLabel.renderOrder = 4;
@@ -741,7 +774,7 @@ export function BottleViewer(props: BottleViewerProps) {
         }
         const tint = LIQUID[propsRef.current.flavourName] ?? "#9e2f16";
         liquidMaterial.color.set(tint);
-        (surface.material as ThreeTypes.MeshPhysicalMaterial).color.set(tint);
+        surfaceMaterial.color.set(tint).multiplyScalar(0.72);
         stateRef.current.velocity += 0.2;
         setReady(true);
       };

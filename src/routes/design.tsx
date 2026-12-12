@@ -191,9 +191,9 @@ function SizeSection({
 }
 
 const checklistBottle = [
-  "Glass colour and bottle dimensions",
+  "Clear glass, fill level and bottle dimensions",
   "Cork and closure finish, neck tag",
-  "Label shape, wreath artwork and gold trim",
+  "Arch label shape, artwork and gold trim",
   "Liquid colour per blend at 10% alc./vol.",
   "Legal panel, pregnancy warning and barcode",
   "Manufacturer name and principal place of business",
@@ -217,11 +217,11 @@ function BottleSection() {
           </div>
           <p className="design-size-note">
             The bottle size, below the cans. A squat apothecary bottle with broad shoulders, a
-            short neck, a thick glass lip and a natural cork stopper, the liquid showing through
-            the glass in the colour of each blend. Working size 750 mL at 10% alc./vol., to
-            confirm. The label is somewhat different from the cans, an ornate cream shield with
-            a botanical wreath and gold trim, and this is the starting point we will finalise
-            together.
+            short neck, a thick glass lip and a natural cork stopper. The glass is transparent,
+            so the colour is the liquid itself, stopping at a fill line below the shoulder with
+            clear glass above it. Working size 750 mL at 10% alc./vol., to confirm. The front
+            label keeps its content in a tall arch die-cut shape, somewhat different from the
+            cans, and this is the starting point we will finalise together.
           </p>
         </div>
 
@@ -252,7 +252,7 @@ function BottleSection() {
             <p className="eyebrow">{flavour.ingredients}</p>
             <h3>{flavour.name}</h3>
             <p>
-              Turn the bottle to review the shield label, the glass and cork, and the back label
+              Turn the bottle to review the arch label, the clear glass and fill line, the cork, and the back label
               with its legal placeholders. The liquid tint changes with the blend: deep amber red
               for BLOOM, golden amber for SUNWILD, darker amber for ROOT. Nothing here is final
               yet, this section is where the bottle design gets worked on.
