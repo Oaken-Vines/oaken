@@ -129,6 +129,13 @@ function SizeSection({
             <div className="design-checklist">
               <h4>To finalise for {size} mL</h4>
               <ul>
+                {size === "250" && (
+                  <li>
+                    <Check aria-hidden="true" />
+                    <span>5% alc./vol. and 250 mL volume mark added</span>
+                    <small>Legal copy to confirm</small>
+                  </li>
+                )}
                 {checklist.map((item) => (
                   <li key={item}>
                     <CircleDashed aria-hidden="true" />
@@ -200,7 +207,7 @@ function Design() {
       <SizeSection
         size="250"
         reference={reference250}
-        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one matches the can photography on the right exactly: OAKEN, Botanical Sparkling, blend name, fruit illustration and the ingredients stacked on three lines, in the same colours, sizes and positions. The one change: the exposed aluminium shoulder takes the blend colour while the lid stays aluminium, with a slim blend band low at the bottom above the silver base rim."
+        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one matches the can photography on the right: OAKEN, Botanical Sparkling, blend name, flower and fruit illustration and the ingredients stacked on three lines, measured from the photograph for size, placement and spacing, set slightly quieter with more cream breathing space. The exposed aluminium shoulder takes the blend colour while the lid stays aluminium, with a slim blend band low at the bottom above the silver base rim. The 5% alc./vol. statement and 250 mL volume mark are now on the front and back; remaining legal copy, nutrition values, manufacturer details, deposit note and barcode are marked on the back to confirm with compliance and the manufacturer."
       />
       <SizeSection
         size="355"
