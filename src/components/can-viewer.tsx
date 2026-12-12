@@ -446,10 +446,23 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     const illW = illustrationWidths[props.flavourName] ?? 605;
     const illH = TEX_H * 0.4;
     const illY = TEX_H * 0.365;
+    // Colour pop matched to the right-hand can photography: the
+    // extracted illustration is flat-field corrected and reads muted
+    // on cream, so saturation, contrast and depth are lifted per
+    // flavour until the hibiscus burgundy, pineapple gold and root
+    // terracotta carry the same intensity as the photo, without
+    // clipping or a halo at the transparent edges.
+    const pop: Record<string, string> = {
+      BLOOM: "saturate(1.35) contrast(1.28) brightness(0.8)",
+      SUNWILD: "saturate(1.42) contrast(1.24) brightness(0.83)",
+      ROOT: "saturate(1.32) contrast(1.26) brightness(0.78)",
+    };
+    ctx.filter = pop[props.flavourName] ?? "saturate(1.65) contrast(1.2)";
     ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.42;
     ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
     ctx.globalAlpha = 1;
+    ctx.filter = "none";
     // Centred in the gap between the illustration bottom (0.765) and
     // the alcohol line (baseline 0.955): block centre at 0.848, so
     // the first of three baselines (44px apart) sits at 0.815.
@@ -492,13 +505,19 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.globalAlpha = 1;
 
     // Top colour extension: no blend name at the top. The blend
-    // colour segment starts and ends exactly with the best served
-    // cold text, English and French, centred on the back panel.
+    // colour segment follows the best served cold text, English and
+    // French, centred on the back panel, with comfortable padding
+    // inside the segment before the English start and after the
+    // French end so the text never touches the colour edges.
     const servedCold = "Best served cold · Servir bien frais";
     ctx.font = `600 22px ${sans}`;
     const servedColdWidth = ctx.measureText(servedCold).width;
+    const servedColdPad = 42; // roughly two character widths each side
     ctx.fillStyle = desaturate(props.colour, 0.18);
-    ctx.fillRect(backX - servedColdWidth / 2, 0, servedColdWidth, 66);
+    ctx.fillRect(
+      backX - servedColdWidth / 2 - servedColdPad, 0,
+      servedColdWidth + servedColdPad * 2, 66,
+    );
     ctx.fillStyle = "#f4ecd8";
     ctx.textAlign = "center";
     ctx.fillText(servedCold, backX, 42);
