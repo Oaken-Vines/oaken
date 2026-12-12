@@ -59,7 +59,358 @@ function drawSpaced(ctx: CanvasRenderingContext2D, text: string, centreX: number
   ctx.textAlign = previous;
 }
 
+/* ---- 355 mL: lifestyle-can design ----
+ * Front composition measured from the home page lifestyle photograph
+ * (can body fractions): tree mark 0.23-0.38, OAKEN 0.40-0.47,
+ * faint descriptor line 0.52, botanical meadow 0.57-0.93, cream
+ * breathing room above the tree and below the meadow.
+ */
+function seededRandom(seedStart: number) {
+  let seed = seedStart;
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+}
+
+function desaturate(hex: string, amount: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const grey = 0x8a8578;
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * amount);
+  const r = mix((n >> 16) & 255, (grey >> 16) & 255);
+  const g = mix((n >> 8) & 255, (grey >> 8) & 255);
+  const b = mix(n & 255, grey & 255);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawTreeMark(
+  ctx: CanvasRenderingContext2D,
+  centreX: number,
+  top: number,
+  height: number,
+  seedStart: number,
+) {
+  const random = seededRandom(seedStart);
+  const width = height * 0.98;
+  const trunkBase = top + height;
+  const canopyTop = top;
+  const canopyBottom = top + height * 0.68;
+  const ink = "rgba(38,66,48,";
+
+  // Trunk: two converging fine lines with a slight taper.
+  ctx.strokeStyle = `${ink}0.92)`;
+  ctx.lineCap = "round";
+  for (const side of [-1, 1]) {
+    ctx.lineWidth = Math.max(1.6, height * 0.011);
+    ctx.beginPath();
+    ctx.moveTo(centreX + side * width * 0.034, trunkBase);
+    ctx.quadraticCurveTo(
+      centreX + side * width * 0.012,
+      top + height * 0.8,
+      centreX + side * width * 0.006,
+      canopyBottom,
+    );
+    ctx.stroke();
+  }
+
+  // Branches fanning into the canopy.
+  const branch = (x: number, y: number, angle: number, length: number, depth: number) => {
+    if (depth === 0 || length < 4) return;
+    const endX = x + Math.sin(angle) * length;
+    const endY = y - Math.cos(angle) * length;
+    ctx.strokeStyle = `${ink}${0.55 + depth * 0.1})`;
+    ctx.lineWidth = Math.max(0.8, depth * height * 0.004);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.sin(angle) * length * 0.5 + (random() - 0.5) * 4,
+      y - Math.cos(angle) * length * 0.55,
+      endX,
+      endY,
+    );
+    ctx.stroke();
+    const spread = 0.32 + random() * 0.22;
+    branch(endX, endY, angle - spread, length * (0.68 + random() * 0.14), depth - 1);
+    branch(endX, endY, angle + spread, length * (0.68 + random() * 0.14), depth - 1);
+    if (random() > 0.55) branch(endX, endY, angle + (random() - 0.5) * 0.2, length * 0.72, depth - 1);
+  };
+  branch(centreX, canopyBottom + height * 0.04, 0, height * 0.22, 4);
+
+  // Canopy: hundreds of tiny leaf marks inside a teardrop silhouette,
+  // denser toward the edge, airy in the middle, like the reference etching.
+  const marks = Math.round(height * 4.2);
+  for (let i = 0; i < marks; i++) {
+    const t = random(); // 0 top .. 1 bottom of canopy
+    const y = canopyTop + t * (canopyBottom - canopyTop);
+    // Rounded oak profile: full at the top, widest upper-middle, tapering to trunk.
+    const profile = [[0, 0.42], [0.15, 0.82], [0.35, 1], [0.6, 0.92], [0.82, 0.62], [1, 0.2]] as const;
+    let shape = 0.2;
+    for (let k = 1; k < profile.length; k++) {
+      if (t <= profile[k]![0]) {
+        const [t0, v0] = profile[k - 1]!;
+        const [t1, v1] = profile[k]!;
+        shape = v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+        break;
+      }
+    }
+    const halfWidth = (width / 2) * shape;
+    const edgeBias = Math.sign(random() - 0.5) * Math.pow(random(), 0.8);
+    const x = centreX + edgeBias * halfWidth;
+    const size = height * (0.016 + random() * 0.02);
+    const angle = random() * Math.PI * 2;
+    ctx.strokeStyle = `${ink}${0.5 + random() * 0.45})`;
+    ctx.lineWidth = Math.max(0.9, height * 0.005);
+    // Small three-stroke leaf cluster.
+    for (let petal = -1; petal <= 1; petal++) {
+      const a = angle + petal * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(
+        x + Math.cos(a) * size * 0.7,
+        y + Math.sin(a) * size * 0.7 - size * 0.25,
+        x + Math.cos(a) * size * 1.5,
+        y + Math.sin(a) * size * 1.5,
+      );
+      ctx.stroke();
+    }
+    if (random() > 0.72) {
+      ctx.fillStyle = `${ink}${0.45 + random() * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(x + (random() - 0.5) * size * 2, y + (random() - 0.5) * size * 2, Math.max(0.9, size * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawMeadow(ctx: CanvasRenderingContext2D) {
+  const baseY = TEX_H * 0.928;
+  const random = seededRandom(20261212);
+  const layers = [
+    { count: 170, colour: "126,138,104", alpha: 0.3, width: 1.4, tall: 0.66 },
+    { count: 195, colour: "102,118,84", alpha: 0.44, width: 1.8, tall: 0.84 },
+    { count: 175, colour: "70,90,60", alpha: 0.62, width: 2.2, tall: 1 },
+  ];
+
+  const leaf = (x: number, y: number, length: number, angle: number, colour: string, alpha: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = `rgba(${colour},${alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(length * 0.45, -length * 0.22, length, 0);
+    ctx.quadraticCurveTo(length * 0.45, length * 0.2, 0, 0);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${colour},${Math.min(1, alpha + 0.18)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length * 0.96, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const plant = (layer: (typeof layers)[number]) => {
+    const x = random() * TEX_W;
+    const height = (TEX_H * 0.09 + Math.pow(random(), 1.9) * TEX_H * 0.225) * layer.tall;
+    const topY = baseY - height;
+    const lean = (random() - 0.5) * 130;
+    const alpha = layer.alpha * (0.65 + random() * 0.55);
+    const kind = random();
+
+    // Stem, drawn three times for a seamless wrap.
+    for (const offset of [-TEX_W, 0, TEX_W]) {
+      ctx.strokeStyle = `rgba(${layer.colour},${alpha})`;
+      ctx.lineWidth = layer.width * (0.7 + random() * 0.7);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x + offset, baseY + 6);
+      ctx.bezierCurveTo(
+        x + offset + lean * 0.15, baseY - height * 0.38,
+        x + offset + lean * 0.75, baseY - height * 0.72,
+        x + offset + lean, topY,
+      );
+      ctx.stroke();
+
+      // Leaves along the stem, larger and denser low down.
+      const leafCount = 3 + Math.floor(random() * 6);
+      for (let i = 0; i < leafCount; i++) {
+        const t = 0.12 + (i / leafCount) * 0.8;
+        const stemX = x + offset + lean * t * t;
+        const stemY = baseY - height * t;
+        const length = (20 + random() * 40) * (1.15 - t * 0.55) * layer.tall;
+        const side = random() > 0.5 ? 1 : -1;
+        leaf(stemX, stemY, length, side > 0 ? -0.5 - random() * 0.7 : Math.PI + 0.5 + random() * 0.7, layer.colour, alpha * (0.75 + random() * 0.4));
+        if (random() > 0.45) {
+          leaf(stemX, stemY, length * 0.72, side > 0 ? Math.PI + 0.4 + random() * 0.6 : -0.4 - random() * 0.6, layer.colour, alpha * 0.8);
+        }
+      }
+
+      // Seed head: fine branching panicle with dots, or a bud cluster.
+      if (kind > 0.42) {
+        const headX = x + offset + lean;
+        for (let b = 0; b < 7; b++) {
+          const branchAngle = -Math.PI / 2 + (random() - 0.5) * 1.5;
+          const branchLength = 22 + random() * 46;
+          const endX = headX + Math.cos(branchAngle) * branchLength;
+          const endY = topY + Math.sin(branchAngle) * branchLength;
+          ctx.strokeStyle = `rgba(${layer.colour},${alpha * 0.85})`;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(headX, topY + 8);
+          ctx.quadraticCurveTo(headX + (endX - headX) * 0.4, topY - 4, endX, endY);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(${layer.colour},${Math.min(1, alpha + 0.15)})`;
+          for (let d = 0; d < 4; d++) {
+            ctx.beginPath();
+            ctx.arc(endX + (random() - 0.5) * 14, endY + (random() - 0.5) * 14, 1.6 + random() * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (kind > 0.2) {
+        // Grass blade sweeping from the base.
+        ctx.strokeStyle = `rgba(${layer.colour},${alpha})`;
+        ctx.lineWidth = layer.width * 1.15;
+        ctx.beginPath();
+        ctx.moveTo(x + offset, baseY + 6);
+        ctx.quadraticCurveTo(
+          x + offset + lean * 0.4, baseY - height * 0.62,
+          x + offset + lean * 1.7, baseY - height * (0.72 + random() * 0.24),
+        );
+        ctx.stroke();
+      }
+    }
+  };
+
+  for (const layer of layers) {
+    for (let i = 0; i < layer.count; i++) plant(layer);
+  }
+
+  // Low dense undergrowth so the band is solid at the base, wispy at top.
+  for (let i = 0; i < 650; i++) {
+    const x = random() * TEX_W;
+    const y = baseY - Math.pow(random(), 2.2) * TEX_H * 0.13;
+    const length = 13 + random() * 30;
+    const angle = -0.4 - random() * 2.3;
+    for (const offset of [-TEX_W, 0, TEX_W]) {
+      leaf(x + offset, y, length, angle, random() > 0.5 ? "88,106,72" : "66,86,58", 0.32 + random() * 0.38);
+    }
+  }
+}
+
+async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasElement> {
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load('100px "Instrument Serif"'),
+        document.fonts.load('italic 100px "Instrument Serif"'),
+        document.fonts.load('600 40px "DM Sans"'),
+        document.fonts.load('500 40px "DM Sans"'),
+      ]),
+      new Promise((resolve) => setTimeout(resolve, 1200)),
+    ]);
+  } catch { /* fallbacks fine */ }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = TEX_W;
+  canvas.height = TEX_H;
+  const ctx = canvas.getContext("2d")!;
+  const serif = '"Instrument Serif", Georgia, serif';
+  const sans = '"DM Sans", Helvetica, Arial, sans-serif';
+  const deepGreen = "#264230";
+
+  const ground = ctx.createLinearGradient(0, 0, 0, TEX_H);
+  ground.addColorStop(0, "#efe3cb");
+  ground.addColorStop(0.5, "#eadbbe");
+  ground.addColorStop(1, "#e6d5b4");
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, TEX_W, TEX_H);
+  const grain = seededRandom(42);
+  ctx.fillStyle = "rgba(120, 100, 70, 0.045)";
+  for (let i = 0; i < 2600; i++) ctx.fillRect(grain() * TEX_W, grain() * TEX_H, 1.6, 1.6);
+
+  // Meadow wraps the full circumference, lower band of the body.
+  drawMeadow(ctx);
+
+  const frontX = TEX_W * 0.25;
+  const backX = TEX_W * 0.75;
+  const flavourColour = desaturate(props.colour, 0.42);
+
+  // Front, positions mapped from the lifestyle reference fractions.
+  drawTreeMark(ctx, frontX, TEX_H * 0.19, TEX_H * 0.168, 7712);
+  ctx.textAlign = "center";
+  ctx.fillStyle = deepGreen;
+  ctx.font = `${TEX_H * 0.1}px ${serif}`;
+  drawSpaced(ctx, "OAKEN", frontX, TEX_H * 0.452, 14);
+  // Descriptor at the faint small-text line position of the reference,
+  // blend name below it, both fitted in the gap above the meadow.
+  ctx.fillStyle = "rgba(64,72,58,0.68)";
+  ctx.font = `500 ${TEX_H * 0.019}px ${sans}`;
+  drawSpaced(ctx, "BOTANICAL SPARKLING", frontX, TEX_H * 0.5, 9);
+  ctx.fillStyle = flavourColour;
+  ctx.font = `${TEX_H * 0.037}px ${serif}`;
+  drawSpaced(ctx, props.flavourName, frontX, TEX_H * 0.552, 12);
+  ctx.fillStyle = "rgba(64,72,58,0.78)";
+  ctx.font = `500 ${TEX_H * 0.0165}px ${sans}`;
+  drawSpaced(ctx, props.ingredients.toUpperCase(), frontX, TEX_H * 0.972, 4);
+
+  // Back, same minimal green-on-cream language.
+  drawTreeMark(ctx, backX, TEX_H * 0.1, TEX_H * 0.105, 4411);
+  ctx.fillStyle = deepGreen;
+  ctx.font = `${TEX_H * 0.062}px ${serif}`;
+  drawSpaced(ctx, "OAKEN", backX, TEX_H * 0.285, 9);
+  ctx.fillStyle = "rgba(64,72,58,0.6)";
+  ctx.font = `500 ${TEX_H * 0.017}px ${sans}`;
+  drawSpaced(ctx, "BOTANICAL SPARKLING", backX, TEX_H * 0.318, 7);
+  ctx.fillStyle = flavourColour;
+  ctx.font = `600 ${TEX_H * 0.022}px ${sans}`;
+  drawSpaced(ctx, props.flavourName, backX, TEX_H * 0.362, 9);
+  ctx.fillStyle = deepGreen;
+  ctx.font = `italic ${TEX_H * 0.034}px ${serif}`;
+  ctx.fillText("Nature, with a little sparkle.", backX, TEX_H * 0.418);
+  ctx.fillStyle = "rgba(64,72,58,0.8)";
+  ctx.font = `500 ${TEX_H * 0.018}px ${sans}`;
+  drawSpaced(ctx, props.ingredients.toUpperCase(), backX, TEX_H * 0.456, 4);
+  ctx.fillText("Enjoy responsibly.", backX, TEX_H * 0.49);
+
+  const zone = (x: number, y: number, w: number, h: number, caption: string) => {
+    ctx.fillStyle = "rgba(240,231,210,0.82)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(58,78,52,0.45)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 6]);
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(58,78,52,0.65)";
+    ctx.font = `600 20px ${sans}`;
+    drawSpaced(ctx, caption, x + w / 2, y + 32, 3);
+  };
+  const zoneW = 500;
+  const zoneX = backX - zoneW / 2;
+  zone(zoneX, TEX_H * 0.53, zoneW, 118, "LEGAL COPY TO FINALISE");
+  zone(zoneX, TEX_H * 0.53 + 140, zoneW * 0.58, 168, "NUTRITION");
+  const barX = zoneX + zoneW * 0.64;
+  const barW = zoneW * 0.36;
+  const barY = TEX_H * 0.53 + 140;
+  zone(barX, barY, barW, 168, "BARCODE");
+  ctx.fillStyle = "rgba(43,43,38,0.8)";
+  let bx = barX + 16;
+  let barSeed = 7;
+  while (bx < barX + barW - 20) {
+    barSeed = (barSeed * 48271) % 2147483647;
+    const bw = 2 + (barSeed % 5);
+    if (barSeed % 3 !== 0) ctx.fillRect(bx, barY + 52, bw, 84);
+    bx += bw + 3;
+  }
+  ctx.fillStyle = "rgba(64,72,58,0.8)";
+  ctx.font = `500 ${TEX_H * 0.018}px ${sans}`;
+  drawSpaced(ctx, "355 mL", backX, TEX_H * 0.982, 4);
+
+  return canvas;
+}
+
 async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasElement> {
+  if (props.size === "355") return build355LabelTexture(props);
   const spec = SPECS[props.size];
   const illustration = await loadImage(props.illustration);
   try {
@@ -319,9 +670,11 @@ export function CanViewer(props: CanViewerProps) {
       const bodyTop = H * 0.885;
       const bodyBottom = H * 0.016;
 
+      const matte = propsRef.current.size === "355";
       const labelMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff, roughness: 0.38, metalness: 0.04,
-        clearcoat: 0.65, clearcoatRoughness: 0.24, envMapIntensity: 0.55,
+        color: 0xffffff, roughness: matte ? 0.52 : 0.38, metalness: 0.04,
+        clearcoat: matte ? 0.28 : 0.65, clearcoatRoughness: matte ? 0.42 : 0.24,
+        envMapIntensity: matte ? 0.42 : 0.55,
       });
       const creamMaterial = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(CREAM), roughness: 0.4, metalness: 0.04,

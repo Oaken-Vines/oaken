@@ -205,7 +205,7 @@ function Design() {
       <SizeSection
         size="355"
         reference={reference355}
-        note="Wider can, working size 58 mm diameter by 145 mm tall. Type and illustration scale up across a broader face, and the side panels open out. This is its own setting of the design, not a simple enlargement of the 250."
+        note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 now follows the can in the home page lifestyle photograph: small tree mark in the upper third, OAKEN directly below it, a faint descriptor line, then the wild botanical meadow wrapping the lower third, with empty cream space held above and between. The 250 keeps the locked reference design unchanged."
       />
 
       <section className="design-note">
