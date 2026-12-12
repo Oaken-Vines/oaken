@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AvailabilityRouteImport } from './routes/availability'
 import { Route as CollectionRouteImport } from './routes/collection'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DesignRouteImport } from './routes/design'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 
@@ -36,6 +37,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/availability': typeof AvailabilityRoute
   '/collection': typeof CollectionRoute
   '/contact': typeof ContactRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/availability': typeof AvailabilityRoute
   '/collection': typeof CollectionRoute
   '/contact': typeof ContactRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
 }
@@ -69,21 +77,36 @@ export interface FileRoutesById {
   '/availability': typeof AvailabilityRoute
   '/collection': typeof CollectionRoute
   '/contact': typeof ContactRoute
+  '/design': typeof DesignRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/availability' | '/collection' | '/contact' | '/privacy' | '/terms'
+    | '/'
+    | '/availability'
+    | '/collection'
+    | '/contact'
+    | '/design'
+    | '/privacy'
+    | '/terms'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/availability' | '/collection' | '/contact' | '/privacy' | '/terms'
+  to:
+    | '/'
+    | '/availability'
+    | '/collection'
+    | '/contact'
+    | '/design'
+    | '/privacy'
+    | '/terms'
   id:
     | '__root__'
     | '/'
     | '/availability'
     | '/collection'
     | '/contact'
+    | '/design'
     | '/privacy'
     | '/terms'
   fileRoutesById: FileRoutesById
@@ -93,6 +116,7 @@ export interface RootRouteChildren {
   AvailabilityRoute: typeof AvailabilityRoute
   CollectionRoute: typeof CollectionRoute
   ContactRoute: typeof ContactRoute
+  DesignRoute: typeof DesignRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
 }
@@ -127,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -149,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   AvailabilityRoute: AvailabilityRoute,
   CollectionRoute: CollectionRoute,
   ContactRoute: ContactRoute,
+  DesignRoute: DesignRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
 }

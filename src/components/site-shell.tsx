@@ -87,7 +87,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     <footer className="site-footer">
       <div className="footer-main">
         <div className="footer-brand"><Link to="/" className="wordmark">OAKEN</Link><p className="footer-descriptor">Botanical Sparkling</p><p className="footer-line">Stay curious. Stay a little wild.</p></div>
-        <nav className="footer-links" aria-label="Explore OAKEN"><h3>Discover</h3><Link to="/" hash="story">Our Story</Link><Link to="/collection">The Collection</Link><Link to="/availability">Where to Find</Link><Link to="/" hash="botanicals">Botanicals</Link><Link to="/contact">Contact</Link></nav>
+        <nav className="footer-links" aria-label="Explore OAKEN"><h3>Discover</h3><Link to="/" hash="story">Our Story</Link><Link to="/collection">The Collection</Link><Link to="/availability">Where to Find</Link><Link to="/" hash="botanicals">Botanicals</Link><Link to="/contact">Contact</Link><Link to="/design">Design</Link></nav>
         <nav className="footer-links" aria-label="OAKEN information"><h3>Keep in touch</h3><Link to="/" hash="join">Join the OAKEN list <ArrowRight className="inline size-3" /></Link><Link to="/contact" hash="instagram">Instagram · coming soon</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms</Link></nav>
       </div>
       <div className="footer-bottom"><span>© {new Date().getFullYear()} OAKEN. All rights reserved.</span><span>For legal drinking age adults. US: 21+ · Canada: 18+/19+. Enjoy responsibly.</span><span>Inspired by nature. Made for discovery.</span></div>
