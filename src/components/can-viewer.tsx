@@ -33,7 +33,7 @@ type SizeSpec = {
 };
 
 const SPECS: Record<"250" | "355", SizeSpec> = {
-  "250": { radius: 0.457, height: 2.31, diameterMm: 53, heightMm: 134, wordmark: 150, descriptor: 31, flavourSize: 104, illustrationWidth: 540, ingredientSize: 34, panelWidth: 720, topMargin: 46 },
+  "250": { radius: 0.457, height: 2.31, diameterMm: 53, heightMm: 134, wordmark: 138, descriptor: 29, flavourSize: 112, illustrationWidth: 545, ingredientSize: 27, panelWidth: 720, topMargin: 92 },
   "355": { radius: 0.5, height: 2.5, diameterMm: 58, heightMm: 145, wordmark: 164, descriptor: 34, flavourSize: 118, illustrationWidth: 525, ingredientSize: 38, panelWidth: 800, topMargin: 40 },
 };
 
@@ -62,8 +62,8 @@ function drawSpaced(ctx: CanvasRenderingContext2D, text: string, centreX: number
 /* ---- 355 mL: lifestyle-can design ----
  * Front composition measured from the home page lifestyle photograph
  * (can body fractions): tree mark 0.23-0.38, OAKEN 0.40-0.47,
- * faint descriptor line 0.52, botanical meadow 0.57-0.93, cream
- * breathing room above the tree and below the meadow.
+ * faint descriptor line 0.52, fruit illustration below the blend name,
+ * cream breathing room above the tree. No meadow/bush wrap.
  */
 function seededRandom(seedStart: number) {
   let seed = seedStart;
@@ -90,215 +90,96 @@ function drawTreeMark(
   height: number,
   seedStart: number,
 ) {
+  // Outline tree, as in the lifestyle reference: a fine scalloped canopy
+  // outline, visible stem/trunk and branches inside, sparse leaf marks.
   const random = seededRandom(seedStart);
-  const width = height * 0.98;
+  const width = height * 0.92;
   const trunkBase = top + height;
-  const canopyTop = top;
-  const canopyBottom = top + height * 0.68;
+  const canopyCx = centreX;
+  const canopyCy = top + height * 0.34;
+  const canopyRx = width * 0.5;
+  const canopyRy = height * 0.34;
   const ink = "rgba(38,66,48,";
-
-  // Trunk: two converging fine lines with a slight taper.
-  ctx.strokeStyle = `${ink}0.92)`;
   ctx.lineCap = "round";
-  for (const side of [-1, 1]) {
-    ctx.lineWidth = Math.max(1.6, height * 0.011);
-    ctx.beginPath();
-    ctx.moveTo(centreX + side * width * 0.034, trunkBase);
-    ctx.quadraticCurveTo(
-      centreX + side * width * 0.012,
-      top + height * 0.8,
-      centreX + side * width * 0.006,
-      canopyBottom,
-    );
-    ctx.stroke();
-  }
+  ctx.lineJoin = "round";
 
-  // Branches fanning into the canopy.
+  // Canopy outline: scalloped closed curve, slightly irregular like etching.
+  const bumps = 26;
+  ctx.strokeStyle = `${ink}0.9)`;
+  ctx.lineWidth = Math.max(2, height * 0.011);
+  ctx.beginPath();
+  for (let i = 0; i <= bumps; i++) {
+    const a = (i / bumps) * Math.PI * 2;
+    const wobble = 1 + Math.sin(a * 7 + seedStart) * 0.035 + (random() - 0.5) * 0.03;
+    const x = canopyCx + Math.cos(a) * canopyRx * wobble;
+    const y = canopyCy + Math.sin(a) * canopyRy * wobble;
+    if (i === 0) ctx.moveTo(x, y);
+    else {
+      const pa = ((i - 0.5) / bumps) * Math.PI * 2;
+      const mx = canopyCx + Math.cos(pa) * canopyRx * 1.045;
+      const my = canopyCy + Math.sin(pa) * canopyRy * 1.045;
+      ctx.quadraticCurveTo(mx, my, x, y);
+    }
+  }
+  ctx.stroke();
+
+  // Branches from the trunk head fanning to the canopy edge.
+  const branchHeadY = top + height * 0.66;
   const branch = (x: number, y: number, angle: number, length: number, depth: number) => {
-    if (depth === 0 || length < 4) return;
+    if (depth === 0 || length < 5) return;
     const endX = x + Math.sin(angle) * length;
     const endY = y - Math.cos(angle) * length;
-    ctx.strokeStyle = `${ink}${0.55 + depth * 0.1})`;
-    ctx.lineWidth = Math.max(0.8, depth * height * 0.004);
+    ctx.strokeStyle = `${ink}${0.6 + depth * 0.12})`;
+    ctx.lineWidth = Math.max(1.2, depth * height * 0.006);
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.quadraticCurveTo(
-      x + Math.sin(angle) * length * 0.5 + (random() - 0.5) * 4,
-      y - Math.cos(angle) * length * 0.55,
+      x + Math.sin(angle) * length * 0.45,
+      y - Math.cos(angle) * length * 0.6,
       endX,
       endY,
     );
     ctx.stroke();
-    const spread = 0.32 + random() * 0.22;
-    branch(endX, endY, angle - spread, length * (0.68 + random() * 0.14), depth - 1);
-    branch(endX, endY, angle + spread, length * (0.68 + random() * 0.14), depth - 1);
-    if (random() > 0.55) branch(endX, endY, angle + (random() - 0.5) * 0.2, length * 0.72, depth - 1);
+    const spread = 0.3 + random() * 0.24;
+    branch(endX, endY, angle - spread, length * 0.7, depth - 1);
+    branch(endX, endY, angle + spread, length * 0.7, depth - 1);
   };
-  branch(centreX, canopyBottom + height * 0.04, 0, height * 0.22, 4);
+  branch(centreX, branchHeadY, 0, height * 0.3, 4);
+  branch(centreX, branchHeadY, -0.55, height * 0.26, 3);
+  branch(centreX, branchHeadY, 0.55, height * 0.26, 3);
 
-  // Canopy: hundreds of tiny leaf marks inside a teardrop silhouette,
-  // denser toward the edge, airy in the middle, like the reference etching.
-  const marks = Math.round(height * 4.2);
-  for (let i = 0; i < marks; i++) {
-    const t = random(); // 0 top .. 1 bottom of canopy
-    const y = canopyTop + t * (canopyBottom - canopyTop);
-    // Rounded oak profile: full at the top, widest upper-middle, tapering to trunk.
-    const profile = [[0, 0.42], [0.15, 0.82], [0.35, 1], [0.6, 0.92], [0.82, 0.62], [1, 0.2]] as const;
-    let shape = 0.2;
-    for (let k = 1; k < profile.length; k++) {
-      if (t <= profile[k]![0]) {
-        const [t0, v0] = profile[k - 1]!;
-        const [t1, v1] = profile[k]!;
-        shape = v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
-        break;
-      }
-    }
-    const halfWidth = (width / 2) * shape;
-    const edgeBias = Math.sign(random() - 0.5) * Math.pow(random(), 0.8);
-    const x = centreX + edgeBias * halfWidth;
-    const size = height * (0.016 + random() * 0.02);
-    const angle = random() * Math.PI * 2;
-    ctx.strokeStyle = `${ink}${0.5 + random() * 0.45})`;
-    ctx.lineWidth = Math.max(0.9, height * 0.005);
-    // Small three-stroke leaf cluster.
-    for (let petal = -1; petal <= 1; petal++) {
-      const a = angle + petal * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(
-        x + Math.cos(a) * size * 0.7,
-        y + Math.sin(a) * size * 0.7 - size * 0.25,
-        x + Math.cos(a) * size * 1.5,
-        y + Math.sin(a) * size * 1.5,
-      );
-      ctx.stroke();
-    }
-    if (random() > 0.72) {
-      ctx.fillStyle = `${ink}${0.45 + random() * 0.4})`;
-      ctx.beginPath();
-      ctx.arc(x + (random() - 0.5) * size * 2, y + (random() - 0.5) * size * 2, Math.max(0.9, size * 0.22), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-function drawMeadow(ctx: CanvasRenderingContext2D) {
-  const baseY = TEX_H * 0.928;
-  const random = seededRandom(20261212);
-  const layers = [
-    { count: 170, colour: "126,138,104", alpha: 0.3, width: 1.4, tall: 0.66 },
-    { count: 195, colour: "102,118,84", alpha: 0.44, width: 1.8, tall: 0.84 },
-    { count: 175, colour: "70,90,60", alpha: 0.62, width: 2.2, tall: 1 },
-  ];
-
-  const leaf = (x: number, y: number, length: number, angle: number, colour: string, alpha: number) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.fillStyle = `rgba(${colour},${alpha})`;
+  // Sparse small leaf outlines inside the canopy.
+  ctx.lineWidth = Math.max(1.1, height * 0.005);
+  for (let i = 0; i < 46; i++) {
+    const a = random() * Math.PI * 2;
+    const r = Math.sqrt(random()) * 0.86;
+    const x = canopyCx + Math.cos(a) * canopyRx * r;
+    const y = canopyCy + Math.sin(a) * canopyRy * r;
+    const size = height * (0.02 + random() * 0.016);
+    ctx.strokeStyle = `${ink}${0.45 + random() * 0.4})`;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(length * 0.45, -length * 0.22, length, 0);
-    ctx.quadraticCurveTo(length * 0.45, length * 0.2, 0, 0);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(${colour},${Math.min(1, alpha + 0.18)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(length * 0.96, 0);
+    ctx.ellipse(x, y, size, size * 0.45, a, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
-  };
-
-  const plant = (layer: (typeof layers)[number]) => {
-    const x = random() * TEX_W;
-    const height = (TEX_H * 0.09 + Math.pow(random(), 1.9) * TEX_H * 0.225) * layer.tall;
-    const topY = baseY - height;
-    const lean = (random() - 0.5) * 130;
-    const alpha = layer.alpha * (0.65 + random() * 0.55);
-    const kind = random();
-
-    // Stem, drawn three times for a seamless wrap.
-    for (const offset of [-TEX_W, 0, TEX_W]) {
-      ctx.strokeStyle = `rgba(${layer.colour},${alpha})`;
-      ctx.lineWidth = layer.width * (0.7 + random() * 0.7);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(x + offset, baseY + 6);
-      ctx.bezierCurveTo(
-        x + offset + lean * 0.15, baseY - height * 0.38,
-        x + offset + lean * 0.75, baseY - height * 0.72,
-        x + offset + lean, topY,
-      );
-      ctx.stroke();
-
-      // Leaves along the stem, larger and denser low down.
-      const leafCount = 3 + Math.floor(random() * 6);
-      for (let i = 0; i < leafCount; i++) {
-        const t = 0.12 + (i / leafCount) * 0.8;
-        const stemX = x + offset + lean * t * t;
-        const stemY = baseY - height * t;
-        const length = (20 + random() * 40) * (1.15 - t * 0.55) * layer.tall;
-        const side = random() > 0.5 ? 1 : -1;
-        leaf(stemX, stemY, length, side > 0 ? -0.5 - random() * 0.7 : Math.PI + 0.5 + random() * 0.7, layer.colour, alpha * (0.75 + random() * 0.4));
-        if (random() > 0.45) {
-          leaf(stemX, stemY, length * 0.72, side > 0 ? Math.PI + 0.4 + random() * 0.6 : -0.4 - random() * 0.6, layer.colour, alpha * 0.8);
-        }
-      }
-
-      // Seed head: fine branching panicle with dots, or a bud cluster.
-      if (kind > 0.42) {
-        const headX = x + offset + lean;
-        for (let b = 0; b < 7; b++) {
-          const branchAngle = -Math.PI / 2 + (random() - 0.5) * 1.5;
-          const branchLength = 22 + random() * 46;
-          const endX = headX + Math.cos(branchAngle) * branchLength;
-          const endY = topY + Math.sin(branchAngle) * branchLength;
-          ctx.strokeStyle = `rgba(${layer.colour},${alpha * 0.85})`;
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(headX, topY + 8);
-          ctx.quadraticCurveTo(headX + (endX - headX) * 0.4, topY - 4, endX, endY);
-          ctx.stroke();
-          ctx.fillStyle = `rgba(${layer.colour},${Math.min(1, alpha + 0.15)})`;
-          for (let d = 0; d < 4; d++) {
-            ctx.beginPath();
-            ctx.arc(endX + (random() - 0.5) * 14, endY + (random() - 0.5) * 14, 1.6 + random() * 2.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      } else if (kind > 0.2) {
-        // Grass blade sweeping from the base.
-        ctx.strokeStyle = `rgba(${layer.colour},${alpha})`;
-        ctx.lineWidth = layer.width * 1.15;
-        ctx.beginPath();
-        ctx.moveTo(x + offset, baseY + 6);
-        ctx.quadraticCurveTo(
-          x + offset + lean * 0.4, baseY - height * 0.62,
-          x + offset + lean * 1.7, baseY - height * (0.72 + random() * 0.24),
-        );
-        ctx.stroke();
-      }
-    }
-  };
-
-  for (const layer of layers) {
-    for (let i = 0; i < layer.count; i++) plant(layer);
   }
 
-  // Low dense undergrowth so the band is solid at the base, wispy at top.
-  for (let i = 0; i < 650; i++) {
-    const x = random() * TEX_W;
-    const y = baseY - Math.pow(random(), 2.2) * TEX_H * 0.13;
-    const length = 13 + random() * 30;
-    const angle = -0.4 - random() * 2.3;
-    for (const offset of [-TEX_W, 0, TEX_W]) {
-      leaf(x + offset, y, length, angle, random() > 0.5 ? "88,106,72" : "66,86,58", 0.32 + random() * 0.38);
-    }
+  // Trunk: two converging lines from canopy to base, slight root flare.
+  ctx.strokeStyle = `${ink}0.95)`;
+  ctx.lineWidth = Math.max(2.2, height * 0.013);
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(centreX + side * width * 0.045, trunkBase);
+    ctx.quadraticCurveTo(
+      centreX + side * width * 0.016,
+      top + height * 0.82,
+      centreX + side * width * 0.008,
+      branchHeadY,
+    );
+    ctx.stroke();
   }
 }
 
 async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasElement> {
+  const illustration = await loadImage(props.illustration);
   try {
     await Promise.race([
       Promise.all([
@@ -329,27 +210,35 @@ async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasEl
   ctx.fillStyle = "rgba(120, 100, 70, 0.045)";
   for (let i = 0; i < 2600; i++) ctx.fillRect(grain() * TEX_W, grain() * TEX_H, 1.6, 1.6);
 
-  // Meadow wraps the full circumference, lower band of the body.
-  drawMeadow(ctx);
-
   const frontX = TEX_W * 0.25;
   const backX = TEX_W * 0.75;
   const flavourColour = desaturate(props.colour, 0.42);
 
   // Front, positions mapped from the lifestyle reference fractions.
-  drawTreeMark(ctx, frontX, TEX_H * 0.19, TEX_H * 0.168, 7712);
+  drawTreeMark(ctx, frontX, TEX_H * 0.145, TEX_H * 0.155, 7712);
   ctx.textAlign = "center";
   ctx.fillStyle = deepGreen;
   ctx.font = `${TEX_H * 0.1}px ${serif}`;
-  drawSpaced(ctx, "OAKEN", frontX, TEX_H * 0.452, 14);
+  drawSpaced(ctx, "OAKEN", frontX, TEX_H * 0.405, 14);
   // Descriptor at the faint small-text line position of the reference,
-  // blend name below it, both fitted in the gap above the meadow.
+  // blend name below it, bigger and bolder like the can photography.
   ctx.fillStyle = "rgba(64,72,58,0.68)";
   ctx.font = `500 ${TEX_H * 0.019}px ${sans}`;
-  drawSpaced(ctx, "BOTANICAL SPARKLING", frontX, TEX_H * 0.5, 9);
-  ctx.fillStyle = flavourColour;
-  ctx.font = `${TEX_H * 0.037}px ${serif}`;
-  drawSpaced(ctx, props.flavourName, frontX, TEX_H * 0.552, 12);
+  drawSpaced(ctx, "BOTANICAL SPARKLING", frontX, TEX_H * 0.45, 9);
+  ctx.fillStyle = props.colour;
+  ctx.strokeStyle = props.colour;
+  ctx.lineWidth = 1.6;
+  ctx.font = `${TEX_H * 0.058}px ${serif}`;
+  drawSpaced(ctx, props.flavourName, frontX, TEX_H * 0.518, 8);
+  // Second pass offset by a hair for weight (serif has no bold cut loaded).
+  drawSpaced(ctx, props.flavourName, frontX + 1.4, TEX_H * 0.518, 8);
+
+  // Fruit illustration, large and centred below the blend name,
+  // as in the can photography. No bush or leaves around it.
+  const illW = 415;
+  const illH = (illustration.height / illustration.width) * illW;
+  const illY = TEX_H * 0.54;
+  ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
   ctx.fillStyle = "rgba(64,72,58,0.78)";
   ctx.font = `500 ${TEX_H * 0.0165}px ${sans}`;
   drawSpaced(ctx, props.ingredients.toUpperCase(), frontX, TEX_H * 0.972, 4);
@@ -374,9 +263,9 @@ async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasEl
   ctx.fillText("Enjoy responsibly.", backX, TEX_H * 0.49);
 
   const zone = (x: number, y: number, w: number, h: number, caption: string) => {
-    ctx.fillStyle = "rgba(240,231,210,0.82)";
+    ctx.fillStyle = "rgba(244,236,216,0.92)";
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "rgba(58,78,52,0.45)";
+    ctx.strokeStyle = "rgba(58,78,52,0.65)";
     ctx.lineWidth = 1.6;
     ctx.setLineDash([7, 6]);
     ctx.strokeRect(x, y, w, h);
@@ -443,6 +332,13 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
   ctx.fillStyle = "rgba(120, 100, 70, 0.05)";
   for (let i = 0; i < 2600; i++) ctx.fillRect(random() * TEX_W, random() * TEX_H, 1.6, 1.6);
 
+  // Hero-can bands: blend colour at the very top and very bottom of the
+  // body, wrapping the full circumference (shoulder and base geometry are
+  // coloured to match in the viewer material).
+  ctx.fillStyle = desaturate(props.colour, 0.12);
+  ctx.fillRect(0, 0, TEX_W, TEX_H * 0.018);
+  ctx.fillRect(0, TEX_H * 0.958, TEX_W, TEX_H * 0.042);
+
   const frontX = TEX_W * 0.25;
   const backX = TEX_W * 0.75;
 
@@ -450,7 +346,12 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillStyle = FOREST;
     ctx.textAlign = "center";
     ctx.font = `${spec.wordmark * scale}px ${serif}`;
-    drawSpaced(ctx, "OAKEN", centreX, top + spec.wordmark * scale, 6 * scale);
+    // Hero wordmark is tall and condensed.
+    ctx.save();
+    ctx.translate(centreX, 0);
+    ctx.scale(0.76, 1.12);
+    drawSpaced(ctx, "OAKEN", 0, (top + spec.wordmark * scale) / 1.12, 10 * scale);
+    ctx.restore();
     ctx.fillStyle = INK;
     ctx.font = `500 ${spec.descriptor * scale}px ${sans}`;
     drawSpaced(ctx, "BOTANICAL SPARKLING", centreX, top + spec.wordmark * scale + spec.descriptor * scale * 1.7, 7 * scale);
@@ -480,9 +381,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.globalAlpha = 1;
     ctx.fillStyle = INK;
     ctx.font = `600 ${spec.ingredientSize}px ${sans}`;
-    props.ingredients.split("·").map((p) => p.trim().toUpperCase()).forEach((line, i) => {
-      drawSpaced(ctx, line, frontX, illY + illH + 52 + i * spec.ingredientSize * 1.38, 5);
-    });
+    drawSpaced(ctx, props.ingredients.toUpperCase(), frontX, TEX_H * 0.932, 3);
   }
 
   // Back
@@ -529,7 +428,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     }
     ctx.font = `500 ${spec.ingredientSize * 0.82}px ${sans}`;
     ctx.fillStyle = "rgba(43,43,38,0.75)";
-    drawSpaced(ctx, `${props.size} mL`, backX, TEX_H - 52, 4);
+    drawSpaced(ctx, `${props.size} mL`, backX, TEX_H * 0.932, 4);
   }
 
   // Sides
@@ -544,30 +443,6 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillStyle = props.colour;
     ctx.font = `${spec.flavourSize * 0.4}px ${serif}`;
     drawSpaced(ctx, props.flavourName, 0, 42, 8);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(sideX, TEX_H * 0.2);
-    ctx.strokeStyle = props.colour;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, 90);
-    ctx.quadraticCurveTo(6, 0, 0, -90);
-    ctx.stroke();
-    ctx.fillStyle = props.colour;
-    for (let i = 0; i < 5; i++) {
-      const y = -64 + i * 34;
-      for (const dir of [-1, 1]) {
-        ctx.save();
-        ctx.translate(0, y);
-        ctx.rotate(dir * 0.7);
-        ctx.beginPath();
-        ctx.ellipse(dir * 20, 0, 21, 7, dir * 0.35, 0, Math.PI * 2);
-        ctx.globalAlpha = 0.75;
-        ctx.fill();
-        ctx.restore();
-      }
-    }
     ctx.restore();
   }
 
@@ -624,7 +499,7 @@ export function CanViewer(props: CanViewerProps) {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.94;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -795,6 +670,9 @@ export function CanViewer(props: CanViewerProps) {
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
         const previous = labelMaterial.map;
         labelMaterial.map = texture;
+        creamMaterial.color.set(
+          propsRef.current.size === "250" ? propsRef.current.colour : CREAM,
+        );
         labelMaterial.needsUpdate = true;
         previous?.dispose();
         stateRef.current.velocity += 0.2;
@@ -870,15 +748,24 @@ export function CanViewer(props: CanViewerProps) {
         observer.disconnect();
         visibility.disconnect();
         applyTextureRef.current = null;
+        const disposedMaterials = new Set<ThreeTypes.Material>();
         scene.traverse((object) => {
           const mesh = object as ThreeTypes.Mesh;
           if (mesh.geometry) mesh.geometry.dispose();
-          const material = mesh.material as ThreeTypes.MeshPhysicalMaterial | undefined;
-          if (material) {
-            material.map?.dispose();
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : mesh.material
+              ? [mesh.material]
+              : [];
+          for (const material of materials) {
+            if (disposedMaterials.has(material)) continue;
+            disposedMaterials.add(material);
+            const map = (material as ThreeTypes.MeshPhysicalMaterial).map;
+            if (map && typeof map.dispose === "function") map.dispose();
             material.dispose();
           }
         });
+        scene.environment?.dispose();
         pmrem.dispose();
         renderer.dispose();
         renderer.domElement.remove();

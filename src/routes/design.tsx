@@ -200,12 +200,12 @@ function Design() {
       <SizeSection
         size="250"
         reference={reference250}
-        note="Slimmer can, working size 53 mm diameter by 134 mm tall. Tighter type, a narrower illustration and more vertical breathing room. The narrower wrap brings front and back closer together at the sides, so side panels have less room to work with."
+        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one replicates the cans in the home page hero photograph: blend colour bands at the very top and very bottom, condensed OAKEN wordmark, large blend name and fruit illustration on cream."
       />
       <SizeSection
         size="355"
         reference={reference355}
-        note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 now follows the can in the home page lifestyle photograph: small tree mark in the upper third, OAKEN directly below it, a faint descriptor line, then the wild botanical meadow wrapping the lower third, with empty cream space held above and between. The 250 keeps the locked reference design unchanged."
+        note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 follows the can in the home page lifestyle photograph: outline tree mark with stem and branches in the upper third, OAKEN directly below it, Botanical Sparkling, the blend name, then the fruit illustration, with empty cream space held above."
       />
 
       <section className="design-note">
