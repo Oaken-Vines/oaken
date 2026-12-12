@@ -393,9 +393,12 @@
 .design-flavours button { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .12em; padding: 12px 22px; border: 1px solid var(--primary); background: transparent; color: var(--primary); cursor: pointer; border-radius: 999px; }
 .design-flavours button.active { background: var(--primary); color: var(--natural); }
 .design-studio { display: grid; grid-template-columns: 1fr 1fr; gap: 7%; align-items: start; }
-.can-viewer-stage { position: relative; background: radial-gradient(ellipse at 50% 38%, var(--natural), var(--secondary)); border: 1px solid var(--border); cursor: grab; touch-action: none; }
+.can-viewer-stage { position: relative; aspect-ratio: 4/5; background: radial-gradient(ellipse at 50% 34%, #fdfaf2, var(--secondary) 78%); border: 1px solid var(--border); cursor: grab; touch-action: none; overflow: hidden; }
 .can-viewer-stage:active { cursor: grabbing; }
-.can-viewer-stage canvas { display: block; width: 100%; height: auto; }
+.can-viewer-mount { position: absolute; inset: 0; }
+.can-viewer-mount canvas { display: block; width: 100%; height: 100%; }
+.can-viewer-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.can-viewer-badge { position: absolute; left: 14px; bottom: 12px; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); background: color-mix(in oklab, var(--natural) 82%, transparent); padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; pointer-events: none; }
 .can-viewer-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted-foreground); }
 .can-viewer-controls { margin-top: 18px; display: grid; gap: 14px; }
 .can-viewer-presets { display: flex; gap: 8px; flex-wrap: wrap; }

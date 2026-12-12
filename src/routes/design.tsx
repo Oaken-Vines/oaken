@@ -15,6 +15,9 @@ import sunwild355Front from "@/assets/design/sunwild-355-front.webp";
 import sunwild355Back from "@/assets/design/sunwild-355-back.webp";
 import root355Front from "@/assets/design/root-355-front.webp";
 import root355Back from "@/assets/design/root-355-back.webp";
+import illustrationBloom from "@/assets/design/illustration-bloom.webp";
+import illustrationSunwild from "@/assets/design/illustration-sunwild.webp";
+import illustrationRoot from "@/assets/design/illustration-root.webp";
 
 export const Route = createFileRoute("/design")({
   head: () => ({
@@ -41,18 +44,20 @@ type Flavour = {
   ingredients: string;
   front: string;
   back: string;
+  illustration: string;
+  colour: string;
 };
 
 const flavours250: Flavour[] = [
-  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom250Front, back: bloom250Back },
-  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild250Front, back: sunwild250Back },
-  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root250Front, back: root250Back },
+  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom250Front, back: bloom250Back, illustration: illustrationBloom, colour: "#7a2e35" },
+  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild250Front, back: sunwild250Back, illustration: illustrationSunwild, colour: "#a97a24" },
+  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root250Front, back: root250Back, illustration: illustrationRoot, colour: "#9c5527" },
 ];
 
 const flavours355: Flavour[] = [
-  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom355Front, back: bloom355Back },
-  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild355Front, back: sunwild355Back },
-  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root355Front, back: root355Back },
+  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom355Front, back: bloom355Back, illustration: illustrationBloom, colour: "#7a2e35" },
+  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild355Front, back: sunwild355Back, illustration: illustrationSunwild, colour: "#a97a24" },
+  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root355Front, back: root355Back, illustration: illustrationRoot, colour: "#9c5527" },
 ];
 
 const checklist = [
@@ -109,6 +114,10 @@ function SizeSection({
           <CanViewer
             front={flavour.front}
             back={flavour.back}
+            illustration={flavour.illustration}
+            flavourName={flavour.name}
+            ingredients={flavour.ingredients}
+            colour={flavour.colour}
             size={size}
             label={`OAKEN ${flavour.name} ${size} millilitre can design viewer`}
           />
@@ -187,12 +196,12 @@ function Design() {
       <SizeSection
         size="250"
         flavours={flavours250}
-        note="Taller and slimmer. The artwork has more vertical room, so the botanical illustration can breathe, while the narrower wrap brings front and back closer together at the sides."
+        note="Slimmer can, working size 53 mm diameter by 134 mm tall. Tighter type, a narrower illustration and more vertical breathing room. The narrower wrap brings front and back closer together at the sides, so side panels have less room to work with."
       />
       <SizeSection
         size="355"
         flavours={flavours355}
-        note="Wider and shorter. The same artwork scales across a broader face, so type, illustration and side panels need their own balance rather than a simple enlargement of the 250."
+        note="Wider can, working size 58 mm diameter by 145 mm tall. Type and illustration scale up across a broader face, and the side panels open out. This is its own setting of the design, not a simple enlargement of the 250."
       />
 
       <section className="design-note">
@@ -200,9 +209,11 @@ function Design() {
           <Leaf aria-hidden="true" strokeWidth={1} />
           <h2>One design. Two cans.</h2>
           <p>
-            The sides in the viewer are the front and back artwork wrapped around the can for review.
-            Final side panels, legal copy, barcode and lid finish will be set in production artwork.
-            These are design concepts, not finished production files.
+            The viewer recreates the locked label at working size for each can, with side panels,
+            legal, nutrition and barcode zones marked for finalising. Final side panels, legal
+            copy, barcode and lid finish will be set in production artwork. These are design
+            concepts, not finished production files. Working dimensions to confirm with the
+            manufacturer.
           </p>
         </div>
       </section>
