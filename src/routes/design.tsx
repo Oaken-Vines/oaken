@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, CircleDashed, Expand, Leaf } from "lucide-react";
 import { CanViewer } from "@/components/can-viewer";
+import { BottleViewer } from "@/components/bottle-viewer";
 import packaging from "@/assets/front-back-250-355.webp";
 import bloomPhoto from "@/assets/bloom.webp";
 import sunwildPhoto from "@/assets/sunwild.webp";
@@ -18,12 +19,12 @@ export const Route = createFileRoute("/design")({
       { title: "Design — OAKEN" },
       {
         name: "description",
-        content: "The OAKEN can design studio. Review and finalise the 250 mL and 355 mL can designs.",
+        content: "The OAKEN design studio. Review and finalise the 250 mL and 355 mL cans and the 750 mL bottle.",
       },
       { property: "og:title", content: "Design — OAKEN" },
       {
         property: "og:description",
-        content: "The can, finalised here. Rotate the 250 mL and 355 mL OAKEN cans and review front, sides, back and top.",
+        content: "The can, finalised here. Rotate the 250 mL and 355 mL OAKEN cans and the 750 mL bottle and review front, sides, back and top.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -189,6 +190,97 @@ function SizeSection({
   );
 }
 
+const checklistBottle = [
+  "Glass colour and bottle dimensions",
+  "Cork and closure finish, neck tag",
+  "Label shape, wreath artwork and gold trim",
+  "Liquid colour per blend at 10% alc./vol.",
+  "Legal panel, pregnancy warning and barcode",
+  "Manufacturer name and principal place of business",
+  "Bilingual common name and ingredient list, EN/FR",
+  "Case, capsule and shelf presentation",
+];
+
+function BottleSection() {
+  const [selected, setSelected] = useState(0);
+  const flavour = flavours[selected] ?? flavours[0]!;
+
+  return (
+    <section className="design-size design-bottle" aria-labelledby="design-bottle-title">
+      <div className="section-inner">
+        <div className="section-topline">
+          <div>
+            <p className="eyebrow">Bottle design · 750 mL · 10% alc./vol.</p>
+            <h2 id="design-bottle-title" className="section-heading">
+              The <em>bottle.</em>
+            </h2>
+          </div>
+          <p className="design-size-note">
+            The bottle size, below the cans. A squat apothecary bottle with broad shoulders, a
+            short neck, a thick glass lip and a natural cork stopper, the liquid showing through
+            the glass in the colour of each blend. Working size 750 mL at 10% alc./vol., to
+            confirm. The label is somewhat different from the cans, an ornate cream shield with
+            a botanical wreath and gold trim, and this is the starting point we will finalise
+            together.
+          </p>
+        </div>
+
+        <div className="design-flavours" role="tablist" aria-label="Bottle flavours">
+          {flavours.map((item, index) => (
+            <button
+              key={item.name}
+              type="button"
+              role="tab"
+              aria-selected={index === selected}
+              className={index === selected ? "active" : ""}
+              onClick={() => setSelected(index)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="design-studio">
+          <BottleViewer
+            illustration={flavour.illustration}
+            flavourName={flavour.name}
+            ingredients={flavour.ingredients}
+            colour={flavour.colour}
+            label={`OAKEN ${flavour.name} 750 millilitre bottle design viewer`}
+          />
+          <div className="design-review">
+            <p className="eyebrow">{flavour.ingredients}</p>
+            <h3>{flavour.name}</h3>
+            <p>
+              Turn the bottle to review the shield label, the glass and cork, and the back label
+              with its legal placeholders. The liquid tint changes with the blend: deep amber red
+              for BLOOM, golden amber for SUNWILD, darker amber for ROOT. Nothing here is final
+              yet, this section is where the bottle design gets worked on.
+            </p>
+            <div className="design-checklist">
+              <h4>To finalise for the bottle</h4>
+              <ul>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>750 mL working size and 10% alc./vol. stated</span>
+                  <small>To confirm</small>
+                </li>
+                {checklistBottle.map((item) => (
+                  <li key={item}>
+                    <CircleDashed aria-hidden="true" />
+                    <span>{item}</span>
+                    <small>To finalise</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Design() {
   return (
     <main id="main-content" className="design-page">
@@ -208,7 +300,7 @@ function Design() {
             </p>
             <ul className="design-locked">
               <li><Check aria-hidden="true" /> Label design locked as the reference</li>
-              <li><Check aria-hidden="true" /> 250 mL at the top, 355 mL below</li>
+              <li><Check aria-hidden="true" /> 250 mL at the top, 355 mL below, bottle after that</li>
               <li><Check aria-hidden="true" /> Rotate each can to see front, sides, back and top</li>
             </ul>
           </div>
@@ -236,12 +328,14 @@ function Design() {
         note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 follows the can in the home page lifestyle photograph: outline tree mark with stem and branches in the upper third, OAKEN directly below it, Botanical Sparkling, the blend name, then the fruit illustration, with empty cream space held above."
       />
 
+      <BottleSection />
+
       <section className="design-note">
         <div className="section-inner">
           <Leaf aria-hidden="true" strokeWidth={1} />
-          <h2>One design. Two cans.</h2>
+          <h2>One design. Two cans. One bottle.</h2>
           <p>
-            The viewer recreates the locked label at working size for each can, with side panels,
+            The viewers recreate the locked label at working size for each can and the starting bottle design, with side panels,
             legal and barcode zones marked for finalising. Final side panels, legal
             copy, barcode and lid finish will be set in production artwork. These are design
             concepts, not finished production files. Working dimensions to confirm with the

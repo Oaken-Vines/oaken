@@ -388,6 +388,7 @@
 .design-reference figcaption { display: flex; justify-content: space-between; gap: 20px; font-size: 9px; text-transform: uppercase; color: var(--muted-foreground); margin-top: 12px; }
 .design-size { padding: 85px 0 95px; }
 .design-size-355 { background: var(--natural); }
+.design-bottle { background: color-mix(in oklab, var(--secondary) 55%, var(--natural)); border-top: 1px solid var(--border); }
 .design-size-note { font-size: 12px; line-height: 1.85; color: var(--muted-foreground); max-width: 390px; }
 .design-flavours { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 34px; }
 .design-flavours button { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .12em; padding: 12px 22px; border: 1px solid var(--primary); background: transparent; color: var(--primary); cursor: pointer; border-radius: 999px; }
