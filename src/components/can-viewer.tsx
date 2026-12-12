@@ -426,10 +426,11 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
   const ingredientLines = (centreX: number, firstBaseline: number, scale = 1) => {
     // Small and quiet, as in the right-hand photo: the longest line
     // spans well under half the can width, much narrower than OAKEN
-    // and the blend name above.
-    ctx.fillStyle = "#2e2a24";
+    // and the blend name above. Set in the full blend colour, the
+    // same colour as the blend name, a touch thicker but still small.
+    ctx.fillStyle = props.colour;
     ctx.textAlign = "center";
-    ctx.font = `500 ${30 * scale}px ${sans}`;
+    ctx.font = `600 ${30 * scale}px ${sans}`;
     props.ingredients
       .split("·")
       .map((part) => part.trim().toUpperCase())
@@ -449,7 +450,10 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.globalAlpha = 0.38;
     ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
     ctx.globalAlpha = 1;
-    ingredientLines(frontX, TEX_H * 0.851);
+    // Centred in the gap between the illustration bottom (0.765) and
+    // the alcohol line (baseline 0.955): block centre at 0.848, so
+    // the first of three baselines (44px apart) sits at 0.815.
+    ingredientLines(frontX, TEX_H * 0.815);
     // Alcohol statement and net quantity, centred below ingredients,
     // above the bottom blend band.
     ctx.fillStyle = "#2e2a24";
@@ -487,24 +491,17 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     }
     ctx.globalAlpha = 1;
 
-    // Top blend band across the back half, letterspaced blend name at
-    // top-left where the reference carries its category word, best
-    // served cold at top-right, both inside the panel margins.
-    ctx.fillStyle = desaturate(props.colour, 0.18);
-    ctx.fillRect(TEX_W / 2, 0, TEX_W / 2, 66);
-    ctx.fillStyle = "#f4ecd8";
-    ctx.font = `700 32px ${sans}`;
-    ctx.textAlign = "left";
-    {
-      let x = 1224;
-      for (const ch of props.flavourName) {
-        ctx.fillText(ch, x, 44);
-        x += ctx.measureText(ch).width + 11;
-      }
-    }
-    ctx.textAlign = "right";
+    // Top colour extension: no blend name at the top. The blend
+    // colour segment starts and ends exactly with the best served
+    // cold text, English and French, centred on the back panel.
+    const servedCold = "Best served cold · Servir bien frais";
     ctx.font = `600 22px ${sans}`;
-    ctx.fillText("Best served cold · Servir bien frais", 1852, 42);
+    const servedColdWidth = ctx.measureText(servedCold).width;
+    ctx.fillStyle = desaturate(props.colour, 0.18);
+    ctx.fillRect(backX - servedColdWidth / 2, 0, servedColdWidth, 66);
+    ctx.fillStyle = "#f4ecd8";
+    ctx.textAlign = "center";
+    ctx.fillText(servedCold, backX, 42);
 
     // Vertical text fitted to an exact segment length: font size
     // scales so the string spans maxLength, paired columns align at
@@ -529,6 +526,32 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
       ctx.restore();
       ctx.textBaseline = "alphabetic";
     };
+
+    // Vertical text at one fixed size, condensed along its length
+    // like the reference can's narrow legal columns. Ingredients and
+    // manufacturing share this exact size and weight so neither reads
+    // larger than the other.
+    const verticalFixed = (
+      text: string, x: number, centreY: number,
+      size: number, weight: number, fill: string,
+    ) => {
+      ctx.save();
+      ctx.translate(x, centreY);
+      ctx.rotate(-Math.PI / 2); // reads bottom to top, as the reference
+      ctx.scale(0.8, 1);
+      ctx.font = `${weight} ${size}px ${sans}`;
+      ctx.fillStyle = fill;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      ctx.textBaseline = "alphabetic";
+    };
+    // Semibold dark charcoal: noticeable, a little thick, not heavy
+    // black. Same size for ingredients and manufacturing details.
+    const legalSize = 22;
+    const legalWeight = 600;
+    const legalFill = "#262622";
 
     // Nutrition Facts box, upper centre column.
     const boxX = 1320;
@@ -597,29 +620,29 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillText("*Values to confirm. / Valeurs à confirmer.", boxX + 14, ny);
 
     // Ingredients, vertical EN/FR columns left of the nutrition box,
-    // fitted to the box height so they start and end with it and stop
-    // clear of the recycle block below.
-    verticalFit(
-      "INGREDIENTS: full list in descending order, formula and allergens to confirm.",
-      1288, boxY + boxH / 2, boxH - 16, 21, 600, dark,
+    // all caps as in the reference, at the shared legal size.
+    verticalFixed(
+      "INGREDIENTS: FULL LIST, FORMULA AND ALLERGENS TO CONFIRM.",
+      1288, boxY + boxH / 2, legalSize, legalWeight, legalFill,
     );
-    verticalFit(
-      "INGRÉDIENTS : liste complète par ordre décroissant, formule et allergènes à confirmer.",
-      1252, boxY + boxH / 2, boxH - 16, 21, 600, dark,
+    verticalFixed(
+      "INGRÉDIENTS : LISTE COMPLÈTE ET ALLERGÈNES À CONFIRMER.",
+      1252, boxY + boxH / 2, legalSize, legalWeight, legalFill,
     );
 
-    // Manufacturer, vertical EN/FR columns down the right side,
-    // fitted to the full panel height, aligned with the top of the
-    // nutrition box and the bottom of the barcode.
+    // Manufacturer, vertical EN/FR columns down the right side at
+    // the same size and weight as the ingredients, centred on the
+    // panel height, aligned with the top of the nutrition box and
+    // the bottom of the barcode.
     const panelTop = boxY;
     const panelBottom = 1128;
-    verticalFit(
-      "Produced and distributed by [name, city, province to confirm] · Lot code to confirm",
-      1760, (panelTop + panelBottom) / 2, panelBottom - panelTop - 16, 21, 500, dark,
+    verticalFixed(
+      "Produced and distributed by [company, address, city, province to confirm] · Lot code to confirm",
+      1760, (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
     );
-    verticalFit(
-      "Produit et distribué par [nom, ville, province à confirmer] · Code de lot à confirmer",
-      1796, (panelTop + panelBottom) / 2, panelBottom - panelTop - 16, 21, 500, dark,
+    verticalFixed(
+      "Produit et distribué par [entreprise, adresse, ville, province à confirmer] · Code de lot à confirmer",
+      1796, (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
     );
 
     // Pregnancy warning, boxed in the centre column between the
@@ -644,22 +667,22 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     // the ingredients columns, recycle symbol below it on the same
     // axis, clear of the text, the ingredients and the bottom band.
     const recycleX = 1270;
-    verticalFit("PLEASE RECYCLE", recycleX, 862, 330, 38, 800, dark, 5);
+    verticalFit("PLEASE RECYCLE", recycleX, 872, 262, 30, 800, dark, 4);
     ctx.save();
-    ctx.translate(recycleX, 1092);
+    ctx.translate(recycleX, 1078);
     ctx.strokeStyle = dark;
     ctx.fillStyle = dark;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     for (let i = 0; i < 3; i++) {
       ctx.save();
       ctx.rotate((i * Math.PI * 2) / 3);
       ctx.beginPath();
-      ctx.arc(0, 0, 27, -Math.PI * 0.42, Math.PI * 0.12);
+      ctx.arc(0, 0, 21, -Math.PI * 0.42, Math.PI * 0.12);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(27, 9);
-      ctx.lineTo(14, -4);
-      ctx.lineTo(35, -7);
+      ctx.moveTo(21, 7);
+      ctx.lineTo(11, -3);
+      ctx.lineTo(27, -5);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
