@@ -200,7 +200,7 @@ function Design() {
       <SizeSection
         size="250"
         reference={reference250}
-        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one replicates the cans in the home page hero photograph: blend colour bands at the very top and very bottom, condensed OAKEN wordmark, large blend name and fruit illustration on cream."
+        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one matches the can photography on the right exactly: OAKEN, Botanical Sparkling, blend name, fruit illustration and the ingredients stacked on three lines, in the same colours, sizes and positions. The one change: the exposed aluminium shoulder takes the blend colour while the lid stays aluminium, with a slim blend band low at the bottom above the silver base rim."
       />
       <SizeSection
         size="355"

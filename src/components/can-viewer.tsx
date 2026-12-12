@@ -59,6 +59,39 @@ function drawSpaced(ctx: CanvasRenderingContext2D, text: string, centreX: number
   ctx.textAlign = previous;
 }
 
+/* Draw letter-spaced text scaled horizontally to an exact target width in
+ * texture pixels, so wordmark/descriptor widths match the reference photo
+ * proportions regardless of which serif/sans actually loaded. Optional
+ * stroke pass adds the weight the photo type carries. */
+function drawSpacedFit(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centreX: number,
+  y: number,
+  spacing: number,
+  targetWidth: number,
+  strokeWidth = 0,
+) {
+  let total = -spacing;
+  for (const ch of text) total += ctx.measureText(ch).width + spacing;
+  ctx.save();
+  ctx.translate(centreX, 0);
+  ctx.scale(targetWidth / total, 1);
+  if (strokeWidth > 0) {
+    ctx.lineWidth = strokeWidth;
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.lineJoin = "round";
+    let x = -total / 2;
+    ctx.textAlign = "left";
+    for (const ch of text) {
+      ctx.strokeText(ch, x, y);
+      x += ctx.measureText(ch).width + spacing;
+    }
+  }
+  drawSpaced(ctx, text, 0, y, spacing);
+  ctx.restore();
+}
+
 /* ---- 355 mL: lifestyle-can design ----
  * Front composition measured from the home page lifestyle photograph
  * (can body fractions): tree mark 0.23-0.38, OAKEN 0.40-0.47,
@@ -332,71 +365,93 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
   ctx.fillStyle = "rgba(120, 100, 70, 0.05)";
   for (let i = 0; i < 2600; i++) ctx.fillRect(random() * TEX_W, random() * TEX_H, 1.6, 1.6);
 
-  // Hero-can bands: blend colour at the very top and very bottom of the
-  // body, wrapping the full circumference (shoulder and base geometry are
-  // coloured to match in the viewer material).
-  ctx.fillStyle = desaturate(props.colour, 0.12);
-  ctx.fillRect(0, 0, TEX_W, TEX_H * 0.018);
-  ctx.fillRect(0, TEX_H * 0.958, TEX_W, TEX_H * 0.042);
+  /* 250 mL label aligned to the right-hand can photography (bloom.webp and
+   * siblings), measured as fractions of the cream body: OAKEN baseline
+   * 0.121 spanning 0.75 of can width, descriptor baseline 0.160 spanning
+   * 0.72, rule 0.189, blend baseline 0.271, illustration below, ingredients
+   * stacked on three centred lines. Texture widths below convert those
+   * projected fractions to wrap-arc pixels. The only colour change from
+   * the photo: the exposed aluminium shoulder is blend colour (geometry
+   * material, lid stays silver) and a slim blend band sits low at the
+   * very bottom of the body, just above the silver base rim. No colour
+   * band is painted at the top of the cream body. */
+  ctx.fillStyle = desaturate(props.colour, 0.05);
+  ctx.fillRect(0, TEX_H * 0.982, TEX_W, TEX_H * 0.018);
 
   const frontX = TEX_W * 0.25;
   const backX = TEX_W * 0.75;
+  const deepGreen = "#173d2a";
+  const blendWidths: Record<string, number> = { BLOOM: 502, SUNWILD: 645, ROOT: 480 };
 
-  const header = (centreX: number, scale: number, top: number) => {
-    ctx.fillStyle = FOREST;
+  const header = (centreX: number, scale: number, oakenBaseline: number) => {
     ctx.textAlign = "center";
-    ctx.font = `${spec.wordmark * scale}px ${serif}`;
-    // Hero wordmark is tall and condensed.
-    ctx.save();
-    ctx.translate(centreX, 0);
-    ctx.scale(0.76, 1.12);
-    drawSpaced(ctx, "OAKEN", 0, (top + spec.wordmark * scale) / 1.12, 10 * scale);
-    ctx.restore();
-    ctx.fillStyle = INK;
-    ctx.font = `500 ${spec.descriptor * scale}px ${sans}`;
-    drawSpaced(ctx, "BOTANICAL SPARKLING", centreX, top + spec.wordmark * scale + spec.descriptor * scale * 1.7, 7 * scale);
-    ctx.strokeStyle = "rgba(43,43,38,0.45)";
-    ctx.lineWidth = 1.6;
-    const ruleY = top + spec.wordmark * scale + spec.descriptor * scale * 2.25;
+    ctx.fillStyle = deepGreen;
+    ctx.font = `${154 * scale}px ${serif}`;
+    drawSpacedFit(ctx, "OAKEN", centreX, oakenBaseline, 8 * scale, 572 * scale, 3 * scale);
+    ctx.fillStyle = "#2e2a24";
+    ctx.font = `600 ${39 * scale}px ${sans}`;
+    drawSpacedFit(
+      ctx, "BOTANICAL SPARKLING", centreX, oakenBaseline + 52 * scale,
+      5 * scale, 535 * scale, 1.1 * scale,
+    );
+    const ruleY = oakenBaseline + 91 * scale;
+    ctx.strokeStyle = "rgba(90,70,50,0.55)";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(centreX - spec.panelWidth * 0.34 * scale, ruleY);
-    ctx.lineTo(centreX + spec.panelWidth * 0.34 * scale, ruleY);
+    ctx.moveTo(centreX - 262 * scale, ruleY);
+    ctx.lineTo(centreX + 262 * scale, ruleY);
     ctx.stroke();
     return ruleY;
   };
 
+  const blendName = (centreX: number, scale: number, baseline: number) => {
+    ctx.fillStyle = props.colour;
+    ctx.textAlign = "center";
+    ctx.font = `${128 * scale}px ${serif}`;
+    drawSpacedFit(
+      ctx, props.flavourName, centreX, baseline, 4 * scale,
+      (blendWidths[props.flavourName] ?? 478) * scale, 2.2 * scale,
+    );
+  };
+
+  const ingredientLines = (centreX: number, firstBaseline: number, scale = 1) => {
+    ctx.fillStyle = "#2e2a24";
+    ctx.textAlign = "center";
+    ctx.font = `600 ${42 * scale}px ${sans}`;
+    props.ingredients
+      .split("·")
+      .map((part) => part.trim().toUpperCase())
+      .forEach((line, index) => {
+        drawSpaced(ctx, line, centreX, firstBaseline + index * 56 * scale, 6 * scale);
+      });
+  };
+
   // Front
   {
-    const ruleY = header(frontX, 1, spec.topMargin);
-    ctx.fillStyle = props.colour;
-    ctx.font = `${spec.flavourSize}px ${serif}`;
-    ctx.textAlign = "center";
-    drawSpaced(ctx, props.flavourName, frontX, ruleY + spec.flavourSize * 1.28, 4);
-    const illW = spec.illustrationWidth;
+    const ruleY = header(frontX, 1, TEX_H * 0.121);
+    blendName(frontX, 1, TEX_H * 0.271);
+    const illW = 545;
     const illH = (illustration.height / illustration.width) * illW;
-    const illY = ruleY + spec.flavourSize * 1.55;
+    const illY = ruleY + 128;
     ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
     ctx.globalAlpha = 0.5;
     ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = INK;
-    ctx.font = `600 ${spec.ingredientSize}px ${sans}`;
-    drawSpaced(ctx, props.ingredients.toUpperCase(), frontX, TEX_H * 0.932, 3);
+    ingredientLines(frontX, illY + illH + 58);
   }
 
-  // Back
+  // Back, same typography language and colour placement as the front.
   {
-    const ruleY = header(backX, 0.82, spec.topMargin + 6);
-    ctx.fillStyle = props.colour;
-    ctx.font = `${spec.flavourSize * 0.82}px ${serif}`;
-    ctx.textAlign = "center";
-    drawSpaced(ctx, props.flavourName, backX, ruleY + spec.flavourSize * 1.12, 4);
+    const ruleY = header(backX, 0.82, TEX_H * 0.112);
+    blendName(backX, 0.82, ruleY + 92);
     ctx.fillStyle = INK;
-    ctx.font = `italic ${spec.flavourSize * 0.52}px ${serif}`;
-    ctx.fillText("Nature, with", backX, ruleY + spec.flavourSize * 1.95);
-    ctx.fillText("a little sparkle.", backX, ruleY + spec.flavourSize * 2.55);
-    ctx.font = `500 ${spec.ingredientSize * 0.9}px ${sans}`;
-    ctx.fillText("Enjoy responsibly.", backX, ruleY + spec.flavourSize * 3.15);
+    ctx.textAlign = "center";
+    ctx.font = `italic 58px ${serif}`;
+    ctx.fillText("Nature, with", backX, ruleY + 168);
+    ctx.fillText("a little sparkle.", backX, ruleY + 228);
+    ingredientLines(backX, ruleY + 292, 0.82);
+    ctx.font = `500 30px ${sans}`;
+    ctx.fillText("Enjoy responsibly.", backX, ruleY + 452);
 
     const zone = (x: number, y: number, w: number, h: number, caption: string) => {
       ctx.strokeStyle = "rgba(43,43,38,0.4)";
@@ -410,13 +465,13 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     };
     const zoneW = spec.panelWidth * 0.62;
     const zoneX = backX - zoneW / 2;
-    let zoneY = ruleY + spec.flavourSize * 3.55;
-    zone(zoneX, zoneY, zoneW, 150, "LEGAL COPY TO FINALISE");
-    zoneY += 176;
-    zone(zoneX, zoneY, zoneW * 0.58, 190, "NUTRITION");
+    let zoneY = ruleY + 492;
+    zone(zoneX, zoneY, zoneW, 132, "LEGAL COPY TO FINALISE");
+    zoneY += 156;
+    zone(zoneX, zoneY, zoneW * 0.58, 172, "NUTRITION");
     const barX = zoneX + zoneW * 0.64;
     const barW = zoneW * 0.36;
-    zone(barX, zoneY, barW, 190, "BARCODE");
+    zone(barX, zoneY, barW, 172, "BARCODE");
     ctx.fillStyle = "rgba(43,43,38,0.8)";
     let bx = barX + 18;
     let barSeed = 7;
@@ -426,9 +481,9 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
       if (barSeed % 3 !== 0) ctx.fillRect(bx, zoneY + 58, bw, 96);
       bx += bw + 3;
     }
-    ctx.font = `500 ${spec.ingredientSize * 0.82}px ${sans}`;
+    ctx.font = `500 30px ${sans}`;
     ctx.fillStyle = "rgba(43,43,38,0.75)";
-    drawSpaced(ctx, `${props.size} mL`, backX, TEX_H * 0.932, 4);
+    drawSpaced(ctx, `${props.size} mL`, backX, TEX_H * 0.945, 4);
   }
 
   // Sides
@@ -542,7 +597,9 @@ export function CanViewer(props: CanViewerProps) {
       scene.add(can);
       const R = spec.radius;
       const H = spec.height;
-      const bodyTop = H * 0.885;
+      // 250 shoulder matches the photo: a thin exposed aluminium neck
+      // between lid and cream body. 355 keeps its existing proportions.
+      const bodyTop = H * (propsRef.current.size === "250" ? 0.94 : 0.885);
       const bodyBottom = H * 0.016;
 
       const matte = propsRef.current.size === "355";
@@ -551,7 +608,15 @@ export function CanViewer(props: CanViewerProps) {
         clearcoat: matte ? 0.28 : 0.65, clearcoatRoughness: matte ? 0.42 : 0.24,
         envMapIntensity: matte ? 0.42 : 0.55,
       });
-      const creamMaterial = new THREE.MeshPhysicalMaterial({
+      // Shoulder (exposed aluminium neck) and base rim get separate
+      // materials: on the 250 the shoulder takes the blend colour while
+      // the lid and base rim stay aluminium; on the 355 both stay cream
+      // exactly as before. Colours are set in applyTexture per flavour.
+      const shoulderMaterial = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(CREAM), roughness: 0.4, metalness: 0.04,
+        clearcoat: 0.6, clearcoatRoughness: 0.26, envMapIntensity: 0.55,
+      });
+      const baseMaterial = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(CREAM), roughness: 0.4, metalness: 0.04,
         clearcoat: 0.6, clearcoatRoughness: 0.26, envMapIntensity: 0.55,
       });
@@ -576,7 +641,9 @@ export function CanViewer(props: CanViewerProps) {
       );
       body.position.y = (bodyTop + bodyBottom) / 2;
 
-      const shoulderPoints: ThreeTypes.Vector2[] = [new THREE.Vector2(R, bodyTop - 0.02)];
+      const shoulderPoints: ThreeTypes.Vector2[] = [
+        new THREE.Vector2(R, bodyTop - (propsRef.current.size === "250" ? 0 : 0.02)),
+      ];
       const steps = 26;
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
@@ -587,7 +654,7 @@ export function CanViewer(props: CanViewerProps) {
         ));
       }
       shoulderPoints.push(new THREE.Vector2(R * 0.84, H - 0.028));
-      addMesh(new THREE.LatheGeometry(shoulderPoints, 160), creamMaterial);
+      addMesh(new THREE.LatheGeometry(shoulderPoints, 160), shoulderMaterial);
 
       addMesh(new THREE.LatheGeometry([
         new THREE.Vector2(0.001, 0.028),
@@ -595,8 +662,8 @@ export function CanViewer(props: CanViewerProps) {
         new THREE.Vector2(R * 0.86, 0.012),
         new THREE.Vector2(R * 0.97, 0.004),
         new THREE.Vector2(R, 0.02),
-        new THREE.Vector2(R, bodyBottom + 0.02),
-      ], 160), creamMaterial);
+        new THREE.Vector2(R, bodyBottom + (propsRef.current.size === "250" ? 0 : 0.02)),
+      ], 160), baseMaterial);
 
       const rimRing = addMesh(new THREE.TorusGeometry(R * 0.84, 0.016, 24, 140), aluminium);
       rimRing.rotation.x = Math.PI / 2;
@@ -670,9 +737,21 @@ export function CanViewer(props: CanViewerProps) {
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
         const previous = labelMaterial.map;
         labelMaterial.map = texture;
-        creamMaterial.color.set(
-          propsRef.current.size === "250" ? propsRef.current.colour : CREAM,
-        );
+        if (propsRef.current.size === "250") {
+          // Exposed aluminium shoulder in blend colour, lid tip and base
+          // rim remain aluminium silver, as instructed.
+          shoulderMaterial.color.set(propsRef.current.colour);
+          shoulderMaterial.metalness = 0.55;
+          shoulderMaterial.roughness = 0.34;
+          baseMaterial.color.set(0xc9cdcb);
+          baseMaterial.metalness = 0.9;
+          baseMaterial.roughness = 0.38;
+        } else {
+          shoulderMaterial.color.set(CREAM);
+          baseMaterial.color.set(CREAM);
+        }
+        shoulderMaterial.needsUpdate = true;
+        baseMaterial.needsUpdate = true;
         labelMaterial.needsUpdate = true;
         previous?.dispose();
         stateRef.current.velocity += 0.2;
