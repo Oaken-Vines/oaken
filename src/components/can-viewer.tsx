@@ -4,7 +4,6 @@ import type * as ThreeTypes from "three";
 
 export type CanViewerProps = {
   front: string;
-  back: string;
   illustration: string;
   flavourName: string;
   ingredients: string;

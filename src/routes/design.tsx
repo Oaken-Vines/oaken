@@ -1,20 +1,13 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, CircleDashed, Leaf } from "lucide-react";
+import { Check, CircleDashed, Expand, Leaf } from "lucide-react";
 import { CanViewer } from "@/components/can-viewer";
 import packaging from "@/assets/front-back-250-355.webp";
-import bloom250Front from "@/assets/design/bloom-250-front.webp";
-import bloom250Back from "@/assets/design/bloom-250-back.webp";
-import sunwild250Front from "@/assets/design/sunwild-250-front.webp";
-import sunwild250Back from "@/assets/design/sunwild-250-back.webp";
-import root250Front from "@/assets/design/root-250-front.webp";
-import root250Back from "@/assets/design/root-250-back.webp";
-import bloom355Front from "@/assets/design/bloom-355-front.webp";
-import bloom355Back from "@/assets/design/bloom-355-back.webp";
-import sunwild355Front from "@/assets/design/sunwild-355-front.webp";
-import sunwild355Back from "@/assets/design/sunwild-355-back.webp";
-import root355Front from "@/assets/design/root-355-front.webp";
-import root355Back from "@/assets/design/root-355-back.webp";
+import bloomPhoto from "@/assets/bloom.webp";
+import sunwildPhoto from "@/assets/sunwild.webp";
+import rootPhoto from "@/assets/root.webp";
+import reference250 from "@/assets/design/reference-250-row.webp";
+import reference355 from "@/assets/design/reference-355-row.webp";
 import illustrationBloom from "@/assets/design/illustration-bloom.webp";
 import illustrationSunwild from "@/assets/design/illustration-sunwild.webp";
 import illustrationRoot from "@/assets/design/illustration-root.webp";
@@ -42,22 +35,15 @@ export const Route = createFileRoute("/design")({
 type Flavour = {
   name: string;
   ingredients: string;
-  front: string;
-  back: string;
+  photo: string;
   illustration: string;
   colour: string;
 };
 
-const flavours250: Flavour[] = [
-  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom250Front, back: bloom250Back, illustration: illustrationBloom, colour: "#7a2e35" },
-  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild250Front, back: sunwild250Back, illustration: illustrationSunwild, colour: "#a97a24" },
-  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root250Front, back: root250Back, illustration: illustrationRoot, colour: "#9c5527" },
-];
-
-const flavours355: Flavour[] = [
-  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", front: bloom355Front, back: bloom355Back, illustration: illustrationBloom, colour: "#7a2e35" },
-  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", front: sunwild355Front, back: sunwild355Back, illustration: illustrationSunwild, colour: "#a97a24" },
-  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", front: root355Front, back: root355Back, illustration: illustrationRoot, colour: "#9c5527" },
+const flavours: Flavour[] = [
+  { name: "BLOOM", ingredients: "Hibiscus · Blood Orange · Ginger", photo: bloomPhoto, illustration: illustrationBloom, colour: "#7a2e35" },
+  { name: "SUNWILD", ingredients: "Pineapple · Lemongrass · Baobab", photo: sunwildPhoto, illustration: illustrationSunwild, colour: "#a97a24" },
+  { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", photo: rootPhoto, illustration: illustrationRoot, colour: "#9c5527" },
 ];
 
 const checklist = [
@@ -72,11 +58,11 @@ const checklist = [
 
 function SizeSection({
   size,
-  flavours,
+  reference,
   note,
 }: {
   size: "250" | "355";
-  flavours: Flavour[];
+  reference: string;
   note: string;
 }) {
   const [selected, setSelected] = useState(0);
@@ -112,8 +98,7 @@ function SizeSection({
 
         <div className="design-studio">
           <CanViewer
-            front={flavour.front}
-            back={flavour.back}
+            front={flavour.photo}
             illustration={flavour.illustration}
             flavourName={flavour.name}
             ingredients={flavour.ingredients}
@@ -125,19 +110,22 @@ function SizeSection({
             <p className="eyebrow">{flavour.ingredients}</p>
             <h3>{flavour.name}</h3>
             <p>
-              The front and back artwork below is taken from the locked reference image. Turn the can
-              to review how the design carries around the sides and over the top.
+              The can photography below is the flavour reference from the home page, shown in
+              full. Turn the viewer to review how the design carries around the sides and over
+              the top at {size} mL size.
             </p>
-            <div className="design-flat">
-              <figure>
-                <img src={flavour.front} alt={`OAKEN ${flavour.name} ${size} millilitre front label artwork`} />
-                <figcaption>Front</figcaption>
-              </figure>
-              <figure>
-                <img src={flavour.back} alt={`OAKEN ${flavour.name} ${size} millilitre back label artwork`} />
-                <figcaption>Back</figcaption>
-              </figure>
-            </div>
+            <figure className="design-photo">
+              <img
+                src={flavour.photo}
+                alt={`OAKEN ${flavour.name} can photography with ${flavour.ingredients.toLowerCase()}`}
+                width={512}
+                height={1024}
+              />
+              <figcaption>
+                <span>{flavour.name} can photography</span>
+                <span>Flavour reference</span>
+              </figcaption>
+            </figure>
             <div className="design-checklist">
               <h4>To finalise for {size} mL</h4>
               <ul>
@@ -152,6 +140,22 @@ function SizeSection({
             </div>
           </div>
         </div>
+
+        <figure className="design-row-reference">
+          <a href={reference} target="_blank" rel="noreferrer" aria-label={`Open the locked ${size} millilitre front and back reference at full size`}>
+            <img
+              src={reference}
+              alt={`Locked OAKEN ${size} millilitre packaging reference showing BLOOM, SUNWILD and ROOT, front and back`}
+              width={1024}
+              height={size === "250" ? 425 : 463}
+              loading="lazy"
+            />
+          </a>
+          <figcaption>
+            <span>Locked front and back reference · {size} mL</span>
+            <span className="design-row-enlarge"><Expand aria-hidden="true" /> Click to enlarge</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -195,12 +199,12 @@ function Design() {
 
       <SizeSection
         size="250"
-        flavours={flavours250}
+        reference={reference250}
         note="Slimmer can, working size 53 mm diameter by 134 mm tall. Tighter type, a narrower illustration and more vertical breathing room. The narrower wrap brings front and back closer together at the sides, so side panels have less room to work with."
       />
       <SizeSection
         size="355"
-        flavours={flavours355}
+        reference={reference355}
         note="Wider can, working size 58 mm diameter by 145 mm tall. Type and illustration scale up across a broader face, and the side panels open out. This is its own setting of the design, not a simple enlargement of the 250."
       />
 

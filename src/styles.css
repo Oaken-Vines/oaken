@@ -412,10 +412,15 @@
 .can-viewer-controls p { font-size: 11px; line-height: 1.7; color: var(--muted-foreground); }
 .design-review h3 { font-family: var(--font-display); font-size: 58px; font-weight: 400; line-height: 1; margin: 16px 0; }
 .design-review > p { font-size: 12px; line-height: 1.85; color: var(--muted-foreground); max-width: 430px; }
-.design-flat { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; max-width: 520px; }
-.design-flat figure { margin: 0; }
-.design-flat img { height: auto; aspect-ratio: 41/100; object-fit: contain; border: 1px solid var(--border); }
-.design-flat figcaption { font-size: 9px; text-transform: uppercase; color: var(--muted-foreground); margin-top: 9px; text-align: center; }
+.design-photo { margin: 30px 0 0; }
+.design-photo img { display: block; width: min(100%, 380px); height: auto; aspect-ratio: 1/2; object-fit: contain; margin: 0 auto; border: 1px solid var(--border); }
+.design-photo figcaption { display: flex; justify-content: space-between; gap: 20px; font-size: 9px; text-transform: uppercase; color: var(--muted-foreground); margin-top: 12px; }
+.design-row-reference { margin: 64px 0 0; }
+.design-row-reference a { display: block; border: 1px solid var(--border); background: var(--natural); }
+.design-row-reference img { width: 100%; height: auto; object-fit: contain; }
+.design-row-reference figcaption { display: flex; justify-content: space-between; gap: 20px; font-size: 9px; text-transform: uppercase; color: var(--muted-foreground); margin-top: 12px; }
+.design-row-enlarge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.design-row-enlarge svg { width: 12px; height: 12px; }
 .design-checklist { margin-top: 38px; }
 .design-checklist h4 { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--terracotta); margin-bottom: 8px; }
 .design-checklist ul { list-style: none; margin: 0; padding: 0; }
@@ -432,7 +437,7 @@
   .design-size { padding: 55px 0 65px; }
   .design-size-note { max-width: none; }
   .design-review h3 { font-size: 44px; }
-  .design-flat { max-width: none; }
+  .design-row-reference { margin-top: 44px; }
   .design-note { padding: 60px 0; }
   .design-note h2 { font-size: 38px; }
 }
