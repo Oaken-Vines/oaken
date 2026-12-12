@@ -56,10 +56,12 @@ const checklist = [
   "Top lid and tab finish",
 ];
 
-// 250 mL back panel follows the Canada labelling space check: bilingual
-// mandatory copy, no Nutrition Facts table unless a nutrient claim
-// triggers one, full ingredient list likely required for an
-// unstandardized cocktail or cooler.
+// 250 mL back panel follows the user's reference can layout: Nutrition
+// Facts box, vertical ingredients, PLEASE RECYCLE, large barcode and
+// vertical manufacturer text, with pregnancy warning and best served
+// cold. No logo on the back; name and flavour stay as vertical side
+// text. Nutrition values, formula, manufacturer and barcode are
+// placeholders to confirm.
 const checklist250 = [
   "Can proportions and shoulder height",
   "Type scale for each size",
@@ -70,7 +72,8 @@ const checklist250 = [
   "Allergen, gluten and sulphite statement if triggered",
   "Name and principal place of business, lot code",
   "First province, deposit and return note, barcode",
-  "Nutrient claim decision, can trigger nutrition table",
+  "Nutrition values to confirm for the table",
+  "Pregnancy warning and best served cold wording",
   "Top lid and tab finish",
 ];
 
@@ -225,7 +228,7 @@ function Design() {
       <SizeSection
         size="250"
         reference={reference250}
-        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one matches the can photography on the right: OAKEN, Botanical Sparkling, blend name, flower and fruit illustration and the ingredients stacked on three lines, measured from the photograph for size, placement and spacing, set slightly quieter with more cream breathing space. The exposed aluminium shoulder takes the blend colour while the lid stays aluminium, with a slim blend band low at the bottom above the silver base rim. The 5% alc./vol. statement and 250 mL volume mark are on the front and back. The back panel now reserves corrected Canadian legal space: bilingual common name and ingredient list in English and French, allergen, gluten and sulphite statement if triggered, name and principal place of business, lot code, provincial deposit and return note and barcode, with no Nutrition Facts table unless a nutrient claim triggers one. Open questions before production artwork: alcohol base and category, exact bilingual common name, first province, manufacturer, full formula and allergens, and whether any nutrient claim will appear."
+        note="Slimmer can, working size 53 mm diameter by 134 mm tall. This one matches the can photography on the right: OAKEN, Botanical Sparkling, blend name, flower and fruit illustration and the ingredients stacked on three lines, measured from the photograph for size, placement and spacing, set slightly quieter with more cream breathing space. The exposed aluminium shoulder takes the blend colour while the lid stays aluminium, with a slim blend band low at the bottom above the silver base rim. The 5% alc./vol. statement and 250 mL volume mark are on the front and back. The back follows the reference layout the user supplied: Nutrition Facts box upper centre, ingredients running vertically beside it, PLEASE RECYCLE vertical at bottom left, a large barcode lower centre with numbers along its edge, and manufacturer text running vertically down the right side, plus a pregnancy warning and best served cold. There is no logo on the back; the name and flavour stay as vertical side text. Nutrition values, full formula, manufacturer details and barcode are placeholders to confirm before production artwork."
       />
       <SizeSection
         size="355"

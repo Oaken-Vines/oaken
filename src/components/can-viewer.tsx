@@ -304,7 +304,7 @@ async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasEl
     ctx.strokeRect(x, y, w, h);
     ctx.setLineDash([]);
     ctx.fillStyle = "rgba(58,78,52,0.65)";
-    ctx.font = `600 20px ${sans}`;
+    ctx.font = `600 19px ${sans}`;
     drawSpaced(ctx, caption, x + w / 2, y + 32, 3);
   };
   const zoneW = 500;
@@ -458,101 +458,223 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     drawSpaced(ctx, "5% ALC./VOL. · 250 ML", frontX, TEX_H * 0.955, 4);
   }
 
-  // Back: same typography language, with Canadian alcohol labelling
-  // space reserved per the labelling checklist. No Nutrition Facts
-  // placeholder: a table is usually not required above 0.5% alcohol
-  // unless a nutrient claim triggers it. Mandatory copy is bilingual,
-  // so the common name and the full ingredient list (likely required
-  // for an unstandardized cocktail or cooler) get EN/FR zones. Unknown
-  // values stay as labelled placeholders, nothing invented: no legal
-  // common name, formula, manufacturer address or certifications.
+  // Back: layout replicated from the user's reference can photograph.
+  // No OAKEN logo, tree or wordmark lockup on the back. The name and
+  // flavour stay only as vertical side-panel text (drawn below).
+  // Structure, exactly as the reference: blend band across the top with
+  // letterspaced name at top-left, large Nutrition Facts box upper
+  // centre-right, ingredients running vertically in a narrow column to
+  // its left, PLEASE RECYCLE vertical at bottom-left, a very large
+  // barcode lower centre with numbers rotated along its right edge, and
+  // manufacturer text running vertically down the right side. Values,
+  // formula, manufacturer and barcode are placeholders to confirm.
   {
-    const ruleY = header(backX, 0.7, TEX_H * 0.093);
-    blendName(backX, 0.7, ruleY + 74);
-    ctx.fillStyle = INK;
-    ctx.textAlign = "center";
-    ctx.font = `italic 46px ${serif}`;
-    ctx.fillText("Nature, with a little sparkle.", backX, ruleY + 128);
+    const dark = "#1c1c1a";
+    // Faint bubble artwork behind the back panel, as in the reference.
+    ctx.strokeStyle = desaturate(props.colour, 0.45);
+    ctx.globalAlpha = 0.35;
+    const bubbles: Array<[number, number, number]> = [
+      [1160, 300, 42], [1215, 520, 78], [1135, 760, 30], [1180, 1010, 88],
+      [1145, 1210, 36], [1905, 250, 64], [1940, 620, 40], [1890, 1080, 72],
+      [1560, 34, 16], [1845, 52, 12],
+    ];
+    for (const [bx, by, br] of bubbles) {
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx - br * 0.35, by - br * 0.35, br * 0.28, Math.PI * 0.9, Math.PI * 1.7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
 
-    const zone = (x: number, y: number, w: number, h: number, caption: string, lines: string[] = []) => {
-      ctx.fillStyle = "rgba(244,236,216,0.55)";
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = "rgba(43,43,38,0.4)";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([7, 6]);
-      ctx.strokeRect(x, y, w, h);
-      ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(43,43,38,0.62)";
-      ctx.font = `600 19px ${sans}`;
-      drawSpaced(ctx, caption, x + w / 2, y + 29, 2);
-      ctx.font = `500 20px ${sans}`;
-      ctx.fillStyle = "rgba(43,43,38,0.55)";
-      lines.forEach((line, i) => ctx.fillText(line, x + w / 2, y + 59 + i * 27));
+    // Top blend band across the back half, letterspaced blend name at
+    // top-left where the reference carries its category word.
+    ctx.fillStyle = desaturate(props.colour, 0.18);
+    ctx.fillRect(TEX_W / 2, 0, TEX_W / 2, 66);
+    ctx.fillStyle = "#f4ecd8";
+    ctx.font = `700 34px ${sans}`;
+    ctx.textAlign = "left";
+    {
+      let x = backX - 318;
+      for (const ch of props.flavourName) {
+        ctx.fillText(ch, x, 45);
+        x += ctx.measureText(ch).width + 13;
+      }
+    }
+    ctx.textAlign = "right";
+    ctx.font = `600 23px ${sans}`;
+    ctx.fillText("Best served cold · Servir bien frais", backX + 318, 43);
+
+    const verticalText = (
+      text: string, x: number, centreY: number, font: string, fill: string, spacing = 0,
+    ) => {
+      ctx.save();
+      ctx.translate(x, centreY);
+      ctx.rotate(-Math.PI / 2); // reads bottom to top, as the reference
+      ctx.font = font;
+      ctx.fillStyle = fill;
+      ctx.textAlign = "center";
+      if (spacing > 0) drawSpaced(ctx, text, 0, 0, spacing);
+      else ctx.fillText(text, 0, 0);
+      ctx.restore();
     };
-    const zoneW = 560;
-    const zoneX = backX - zoneW / 2;
-    const gap = 12;
-    let zoneY = ruleY + 168;
-    zone(zoneX, zoneY, zoneW, 92, "COMMON NAME · NOM COMMUN", [
-      "English common name to confirm",
-      "Nom commun en français à confirmer",
-    ]);
-    zoneY += 92 + gap;
-    zone(zoneX, zoneY, zoneW, 204, "INGREDIENTS · INGRÉDIENTS", [
-      "Full ingredient list in English,",
-      "in descending order, to confirm",
-      "Liste complète en français,",
-      "par ordre décroissant, à confirmer",
-      "Formula and category to confirm",
-    ]);
-    zoneY += 204 + gap;
-    zone(zoneX, zoneY, zoneW, 92, "ALLERGENS · ALLERGÈNES", [
-      "Allergen, gluten and sulphite statement",
-      "if triggered, EN/FR, to confirm",
-    ]);
-    zoneY += 92 + gap;
-    const leftW = zoneW * 0.56;
-    const rightX = zoneX + zoneW * 0.6;
-    const rightW = zoneW * 0.4;
-    zone(zoneX, zoneY, leftW, 118, "RESPONSIBLE COMPANY", [
-      "Name and principal place",
-      "of business to confirm",
-    ]);
-    zone(rightX, zoneY, rightW, 118, "LOT CODE", [
-      "Traceability code",
-      "to confirm",
-    ]);
-    zoneY += 118 + gap;
-    zone(zoneX, zoneY, leftW, 138, "DEPOSIT · CONSIGNE", [
-      "Provincial deposit and",
-      "return note to confirm",
-      "First province to confirm",
-    ]);
-    zone(rightX, zoneY, rightW, 138, "BARCODE", []);
-    ctx.fillStyle = "rgba(43,43,38,0.8)";
-    let bx = rightX + 18;
-    let barSeed = 7;
-    while (bx < rightX + rightW - 22) {
+
+    // Nutrition Facts box, upper centre-right.
+    const boxX = backX - 218;
+    const boxY = 82;
+    const boxW = 472;
+    const boxH = 548;
+    ctx.fillStyle = "#fdfcf8";
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+    ctx.fillStyle = dark;
+    ctx.textAlign = "left";
+    let ny = boxY + 52;
+    ctx.font = `800 47px ${sans}`;
+    ctx.fillText("Nutrition Facts", boxX + 14, ny);
+    ny += 30;
+    ctx.font = `700 25px ${sans}`;
+    ctx.fillText("Valeur nutritive", boxX + 14, ny);
+    ny += 30;
+    ctx.font = `500 24px ${sans}`;
+    ctx.fillText("Serving size  1 can (250 mL)", boxX + 14, ny);
+    ny += 25;
+    ctx.font = `500 22px ${sans}`;
+    ctx.fillText("Portion  1 canette (250 mL)", boxX + 14, ny);
+    ny += 14;
+    ctx.fillRect(boxX + 12, ny, boxW - 24, 15);
+    ny += 36;
+    ctx.font = `500 22px ${sans}`;
+    ctx.fillText("Amount per serving / Teneur par portion", boxX + 14, ny);
+    ny += 42;
+    ctx.font = `800 44px ${sans}`;
+    ctx.fillText("Calories", boxX + 14, ny);
+    ctx.textAlign = "right";
+    ctx.fillText("—", boxX + boxW - 18, ny);
+    ctx.textAlign = "left";
+    ny += 14;
+    ctx.fillRect(boxX + 12, ny, boxW - 24, 6);
+    ny += 28;
+    ctx.font = `600 21px ${sans}`;
+    ctx.textAlign = "right";
+    ctx.fillText("% Daily Value* / % valeur quotidienne*", boxX + boxW - 14, ny);
+    ctx.textAlign = "left";
+    const rows: Array<[string, string]> = [
+      ["Fat / Lipides", "— g"],
+      ["Sodium", "— mg"],
+      ["Carbohydrate / Glucides", "— g"],
+      ["Sugars / Sucres", "— g"],
+      ["Protein / Protéines", "— g"],
+    ];
+    for (const [label, value] of rows) {
+      ny += 12;
+      ctx.fillRect(boxX + 12, ny, boxW - 24, 1.6);
+      ny += 29;
+      ctx.font = `700 25px ${sans}`;
+      ctx.fillText(label, boxX + 14, ny);
+      ctx.font = `500 25px ${sans}`;
+      ctx.textAlign = "right";
+      ctx.fillText(`${value}   —%`, boxX + boxW - 14, ny);
+      ctx.textAlign = "left";
+    }
+    ny += 14;
+    ctx.fillRect(boxX + 12, ny, boxW - 24, 12);
+    ny += 32;
+    ctx.font = `500 20px ${sans}`;
+    ctx.fillText("*Values to confirm. / Valeurs à confirmer.", boxX + 14, ny);
+
+    // Ingredients, vertical narrow column left of the nutrition box.
+    verticalText(
+      "INGREDIENTS: full list in descending order, formula to confirm. Allergens if triggered.",
+      boxX - 30, boxY + boxH / 2, `600 23px ${sans}`, dark,
+    );
+    verticalText(
+      "INGRÉDIENTS : liste complète par ordre décroissant, formule à confirmer.",
+      boxX - 70, boxY + boxH / 2, `600 23px ${sans}`, dark,
+    );
+
+    // Manufacturer, vertical narrow column down the right side.
+    verticalText(
+      "Produced and distributed by [name, city, province to confirm] · Lot code to confirm",
+      boxX + boxW + 44, 660, `500 23px ${sans}`, dark,
+    );
+    verticalText(
+      "Produit et distribué par [nom, ville, province à confirmer]",
+      boxX + boxW + 84, 660, `500 23px ${sans}`, dark,
+    );
+
+    // Pregnancy warning and responsible drinking, between the nutrition
+    // box and the barcode.
+    const warnX = boxX;
+    const warnY = boxY + boxH + 26;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(warnX, warnY, boxW, 148);
+    ctx.fillStyle = dark;
+    ctx.textAlign = "left";
+    ctx.font = `700 21px ${sans}`;
+    ctx.fillText("WARNING: Drinking alcohol during", warnX + 14, warnY + 34);
+    ctx.fillText("pregnancy can cause birth defects.", warnX + 14, warnY + 63);
+    ctx.font = `600 20px ${sans}`;
+    ctx.fillText("AVERTISSEMENT : La consommation d'alcool", warnX + 14, warnY + 94);
+    ctx.fillText("pendant la grossesse peut causer des", warnX + 14, warnY + 121);
+    ctx.fillText("malformations congénitales.", warnX + 14, warnY + 146 - 2);
+
+    // PLEASE RECYCLE, vertical bold bottom-left with recycle symbol.
+    verticalText("PLEASE RECYCLE", boxX - 44, 985, `800 40px ${sans}`, dark, 5);
+    ctx.save();
+    ctx.translate(boxX - 44, 1192);
+    ctx.strokeStyle = dark;
+    ctx.fillStyle = dark;
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI * 2) / 3);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, -Math.PI * 0.42, Math.PI * 0.12);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(24, 8);
+      ctx.lineTo(13, -3);
+      ctx.lineTo(31, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Very large barcode, lower centre, numbers rotated along its
+    // right edge, exactly as the reference.
+    const barX = boxX + 6;
+    const barY = 832;
+    const barW = 392;
+    const barH = 298;
+    ctx.fillStyle = dark;
+    let bx = barX;
+    let barSeed = 11;
+    while (bx < barX + barW - 8) {
       barSeed = (barSeed * 48271) % 2147483647;
-      const bw = 2 + (barSeed % 5);
-      if (barSeed % 3 !== 0) ctx.fillRect(bx, zoneY + 46, bw, 62);
+      const bw = 2 + (barSeed % 7);
+      if (barSeed % 5 !== 0) ctx.fillRect(bx, barY, Math.min(bw, barX + barW - bx), barH);
       bx += bw + 3;
     }
-    ctx.font = `500 19px ${sans}`;
-    ctx.fillStyle = "rgba(43,43,38,0.55)";
-    ctx.fillText("Barcode to confirm", rightX + rightW / 2, zoneY + 128);
-    zoneY += 138;
-
-    // Alcohol statement and bilingual responsible drinking lines sit
-    // below the legal zones, above the bottom blend band.
-    ctx.fillStyle = "#2e2a24";
+    verticalText("0 00000 00000 0", barX + barW + 34, barY + barH / 2, `700 38px ${sans}`, dark, 6);
     ctx.textAlign = "center";
-    ctx.font = `600 32px ${sans}`;
-    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", backX, zoneY + 58, 4);
-    ctx.font = `500 24px ${sans}`;
-    ctx.fillStyle = "rgba(43,43,38,0.75)";
-    ctx.fillText("Enjoy responsibly. Legal drinking age only.", backX, zoneY + 100);
-    ctx.fillText("À consommer avec modération. Âge légal seulement.", backX, zoneY + 136);
+    ctx.font = `500 19px ${sans}`;
+    ctx.fillStyle = "rgba(43,43,38,0.6)";
+    ctx.fillText("Barcode to confirm", barX + barW / 2, barY + barH + 28);
+
+    // Alcohol statement and legal drinking age lines anchored at the
+    // very bottom of the back panel, below the barcode, above the
+    // blend band.
+    ctx.fillStyle = dark;
+    ctx.textAlign = "center";
+    ctx.font = `700 30px ${sans}`;
+    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", backX, 1208, 4);
+    ctx.font = `500 22px ${sans}`;
+    ctx.fillText("Enjoy responsibly. Legal drinking age only.", backX, 1242);
+    ctx.fillText("À consommer avec modération. Âge légal seulement.", backX, 1272);
   }
 
   // Sides
