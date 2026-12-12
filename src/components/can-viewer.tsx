@@ -458,25 +458,26 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     drawSpaced(ctx, "5% ALC./VOL. · 250 ML", frontX, TEX_H * 0.955, 4);
   }
 
-  // Back: layout replicated from the user's reference can photograph.
+  // Back: layout replicated from the user's reference can photograph,
+  // set on a strict grid so nothing runs over anything else.
   // No OAKEN logo, tree or wordmark lockup on the back. The name and
   // flavour stay only as vertical side-panel text (drawn below).
-  // Structure, exactly as the reference: blend band across the top with
-  // letterspaced name at top-left, large Nutrition Facts box upper
-  // centre-right, ingredients running vertically in a narrow column to
-  // its left, PLEASE RECYCLE vertical at bottom-left, a very large
-  // barcode lower centre with numbers rotated along its right edge, and
-  // manufacturer text running vertically down the right side. Values,
-  // formula, manufacturer and barcode are placeholders to confirm.
+  // Grid (texture px, back centre 1536): ingredients columns x 1252
+  // and 1288, centre column (nutrition, warning, barcode) x 1320 to
+  // 1720, barcode numbers x 1694, manufacturer columns x 1760 and
+  // 1796. Vertical text is fitted to its segment length so paired
+  // EN/FR columns start and end together and never cross into the
+  // recycle block, barcode or bottom legal lines. Values, formula,
+  // manufacturer and barcode are placeholders to confirm.
   {
     const dark = "#1c1c1a";
-    // Faint bubble artwork behind the back panel, as in the reference.
+    // Faint bubble artwork on the far sides only, clear of every text
+    // column, as in the reference.
     ctx.strokeStyle = desaturate(props.colour, 0.45);
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.3;
     const bubbles: Array<[number, number, number]> = [
-      [1160, 300, 42], [1215, 520, 78], [1135, 760, 30], [1180, 1010, 88],
-      [1145, 1210, 36], [1905, 250, 64], [1940, 620, 40], [1890, 1080, 72],
-      [1560, 34, 16], [1845, 52, 12],
+      [1108, 300, 34], [1096, 560, 52], [1112, 860, 28], [1104, 1120, 44],
+      [1964, 300, 44], [1976, 620, 30], [1958, 920, 54], [1968, 1180, 32],
     ];
     for (const [bx, by, br] of bubbles) {
       ctx.lineWidth = 5;
@@ -487,42 +488,53 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.globalAlpha = 1;
 
     // Top blend band across the back half, letterspaced blend name at
-    // top-left where the reference carries its category word.
+    // top-left where the reference carries its category word, best
+    // served cold at top-right, both inside the panel margins.
     ctx.fillStyle = desaturate(props.colour, 0.18);
     ctx.fillRect(TEX_W / 2, 0, TEX_W / 2, 66);
     ctx.fillStyle = "#f4ecd8";
-    ctx.font = `700 34px ${sans}`;
+    ctx.font = `700 32px ${sans}`;
     ctx.textAlign = "left";
     {
-      let x = backX - 318;
+      let x = 1224;
       for (const ch of props.flavourName) {
-        ctx.fillText(ch, x, 45);
-        x += ctx.measureText(ch).width + 13;
+        ctx.fillText(ch, x, 44);
+        x += ctx.measureText(ch).width + 11;
       }
     }
     ctx.textAlign = "right";
-    ctx.font = `600 23px ${sans}`;
-    ctx.fillText("Best served cold · Servir bien frais", backX + 318, 43);
+    ctx.font = `600 22px ${sans}`;
+    ctx.fillText("Best served cold · Servir bien frais", 1852, 42);
 
-    const verticalText = (
-      text: string, x: number, centreY: number, font: string, fill: string, spacing = 0,
+    // Vertical text fitted to an exact segment length: font size
+    // scales so the string spans maxLength, paired columns align at
+    // both ends, and nothing spills past its segment.
+    const verticalFit = (
+      text: string, x: number, centreY: number, maxLength: number,
+      baseSize: number, weight: number, fill: string, spacing = 0,
     ) => {
+      ctx.font = `${weight} ${baseSize}px ${sans}`;
+      let width = -spacing;
+      for (const ch of text) width += ctx.measureText(ch).width + spacing;
+      const size = baseSize * Math.min(1.2, Math.max(0.62, maxLength / width));
       ctx.save();
       ctx.translate(x, centreY);
       ctx.rotate(-Math.PI / 2); // reads bottom to top, as the reference
-      ctx.font = font;
+      ctx.font = `${weight} ${size}px ${sans}`;
       ctx.fillStyle = fill;
       ctx.textAlign = "center";
-      if (spacing > 0) drawSpaced(ctx, text, 0, 0, spacing);
+      ctx.textBaseline = "middle";
+      if (spacing > 0) drawSpaced(ctx, text, 0, 0, spacing * (size / baseSize));
       else ctx.fillText(text, 0, 0);
       ctx.restore();
+      ctx.textBaseline = "alphabetic";
     };
 
-    // Nutrition Facts box, upper centre-right.
-    const boxX = backX - 218;
-    const boxY = 82;
-    const boxW = 472;
-    const boxH = 548;
+    // Nutrition Facts box, upper centre column.
+    const boxX = 1320;
+    const boxY = 86;
+    const boxW = 400;
+    const boxH = 540;
     ctx.fillStyle = "#fdfcf8";
     ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.strokeStyle = dark;
@@ -531,7 +543,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillStyle = dark;
     ctx.textAlign = "left";
     let ny = boxY + 52;
-    ctx.font = `800 47px ${sans}`;
+    ctx.font = `800 44px ${sans}`;
     ctx.fillText("Nutrition Facts", boxX + 14, ny);
     ny += 30;
     ctx.font = `700 25px ${sans}`;
@@ -545,7 +557,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ny += 14;
     ctx.fillRect(boxX + 12, ny, boxW - 24, 15);
     ny += 36;
-    ctx.font = `500 22px ${sans}`;
+    ctx.font = `500 20px ${sans}`;
     ctx.fillText("Amount per serving / Teneur par portion", boxX + 14, ny);
     ny += 42;
     ctx.font = `800 44px ${sans}`;
@@ -556,7 +568,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ny += 14;
     ctx.fillRect(boxX + 12, ny, boxW - 24, 6);
     ny += 28;
-    ctx.font = `600 21px ${sans}`;
+    ctx.font = `600 19px ${sans}`;
     ctx.textAlign = "right";
     ctx.fillText("% Daily Value* / % valeur quotidienne*", boxX + boxW - 14, ny);
     ctx.textAlign = "left";
@@ -571,60 +583,70 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
       ny += 12;
       ctx.fillRect(boxX + 12, ny, boxW - 24, 1.6);
       ny += 29;
-      ctx.font = `700 25px ${sans}`;
+      ctx.font = `700 23px ${sans}`;
       ctx.fillText(label, boxX + 14, ny);
-      ctx.font = `500 25px ${sans}`;
+      ctx.font = `500 23px ${sans}`;
       ctx.textAlign = "right";
       ctx.fillText(`${value}   —%`, boxX + boxW - 14, ny);
       ctx.textAlign = "left";
     }
     ny += 14;
     ctx.fillRect(boxX + 12, ny, boxW - 24, 12);
-    ny += 32;
+    ny += 30;
     ctx.font = `500 20px ${sans}`;
     ctx.fillText("*Values to confirm. / Valeurs à confirmer.", boxX + 14, ny);
 
-    // Ingredients, vertical narrow column left of the nutrition box.
-    verticalText(
-      "INGREDIENTS: full list in descending order, formula to confirm. Allergens if triggered.",
-      boxX - 30, boxY + boxH / 2, `600 23px ${sans}`, dark,
+    // Ingredients, vertical EN/FR columns left of the nutrition box,
+    // fitted to the box height so they start and end with it and stop
+    // clear of the recycle block below.
+    verticalFit(
+      "INGREDIENTS: full list in descending order, formula and allergens to confirm.",
+      1288, boxY + boxH / 2, boxH - 16, 21, 600, dark,
     );
-    verticalText(
-      "INGRÉDIENTS : liste complète par ordre décroissant, formule à confirmer.",
-      boxX - 70, boxY + boxH / 2, `600 23px ${sans}`, dark,
+    verticalFit(
+      "INGRÉDIENTS : liste complète par ordre décroissant, formule et allergènes à confirmer.",
+      1252, boxY + boxH / 2, boxH - 16, 21, 600, dark,
     );
 
-    // Manufacturer, vertical narrow column down the right side.
-    verticalText(
+    // Manufacturer, vertical EN/FR columns down the right side,
+    // fitted to the full panel height, aligned with the top of the
+    // nutrition box and the bottom of the barcode.
+    const panelTop = boxY;
+    const panelBottom = 1128;
+    verticalFit(
       "Produced and distributed by [name, city, province to confirm] · Lot code to confirm",
-      boxX + boxW + 44, 660, `500 23px ${sans}`, dark,
+      1760, (panelTop + panelBottom) / 2, panelBottom - panelTop - 16, 21, 500, dark,
     );
-    verticalText(
-      "Produit et distribué par [nom, ville, province à confirmer]",
-      boxX + boxW + 84, 660, `500 23px ${sans}`, dark,
+    verticalFit(
+      "Produit et distribué par [nom, ville, province à confirmer] · Code de lot à confirmer",
+      1796, (panelTop + panelBottom) / 2, panelBottom - panelTop - 16, 21, 500, dark,
     );
 
-    // Pregnancy warning and responsible drinking, between the nutrition
-    // box and the barcode.
+    // Pregnancy warning, boxed in the centre column between the
+    // nutrition box and the barcode, clear of both.
     const warnX = boxX;
-    const warnY = boxY + boxH + 26;
+    const warnY = boxY + boxH + 24;
+    const warnH = 140;
     ctx.strokeStyle = dark;
     ctx.lineWidth = 2;
-    ctx.strokeRect(warnX, warnY, boxW, 148);
+    ctx.strokeRect(warnX, warnY, boxW, warnH);
     ctx.fillStyle = dark;
     ctx.textAlign = "left";
-    ctx.font = `700 21px ${sans}`;
-    ctx.fillText("WARNING: Drinking alcohol during", warnX + 14, warnY + 34);
-    ctx.fillText("pregnancy can cause birth defects.", warnX + 14, warnY + 63);
-    ctx.font = `600 20px ${sans}`;
-    ctx.fillText("AVERTISSEMENT : La consommation d'alcool", warnX + 14, warnY + 94);
-    ctx.fillText("pendant la grossesse peut causer des", warnX + 14, warnY + 121);
-    ctx.fillText("malformations congénitales.", warnX + 14, warnY + 146 - 2);
+    ctx.font = `700 20px ${sans}`;
+    ctx.fillText("WARNING: Drinking alcohol during", warnX + 14, warnY + 32);
+    ctx.fillText("pregnancy can cause birth defects.", warnX + 14, warnY + 60);
+    ctx.font = `600 19px ${sans}`;
+    ctx.fillText("AVERTISSEMENT : L'alcool pendant la", warnX + 14, warnY + 90);
+    ctx.fillText("grossesse peut causer des malformations", warnX + 14, warnY + 116);
+    ctx.fillText("congénitales.", warnX + 14, warnY + 140 - 8);
 
-    // PLEASE RECYCLE, vertical bold bottom-left with recycle symbol.
-    verticalText("PLEASE RECYCLE", boxX - 44, 985, `800 40px ${sans}`, dark, 5);
+    // PLEASE RECYCLE, vertical bold bottom-left on the same axis as
+    // the ingredients columns, recycle symbol below it on the same
+    // axis, clear of the text, the ingredients and the bottom band.
+    const recycleX = 1270;
+    verticalFit("PLEASE RECYCLE", recycleX, 862, 330, 38, 800, dark, 5);
     ctx.save();
-    ctx.translate(boxX - 44, 1192);
+    ctx.translate(recycleX, 1092);
     ctx.strokeStyle = dark;
     ctx.fillStyle = dark;
     ctx.lineWidth = 5;
@@ -632,24 +654,26 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
       ctx.save();
       ctx.rotate((i * Math.PI * 2) / 3);
       ctx.beginPath();
-      ctx.arc(0, 0, 24, -Math.PI * 0.42, Math.PI * 0.12);
+      ctx.arc(0, 0, 27, -Math.PI * 0.42, Math.PI * 0.12);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(24, 8);
-      ctx.lineTo(13, -3);
-      ctx.lineTo(31, -6);
+      ctx.moveTo(27, 9);
+      ctx.lineTo(14, -4);
+      ctx.lineTo(35, -7);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
     ctx.restore();
 
-    // Very large barcode, lower centre, numbers rotated along its
-    // right edge, exactly as the reference.
-    const barX = boxX + 6;
-    const barY = 832;
-    const barW = 392;
-    const barH = 298;
+    // Very large barcode, lower centre column. Numbers are a
+    // realistic 12-digit UPC placeholder fitted exactly to the
+    // barcode height along its right edge, clear of the bars, the
+    // manufacturer columns and the bottom legal lines.
+    const barX = boxX + 14;
+    const barY = warnY + warnH + 26;
+    const barW = 330;
+    const barH = panelBottom - barY;
     ctx.fillStyle = dark;
     let bx = barX;
     let barSeed = 11;
@@ -659,22 +683,23 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
       if (barSeed % 5 !== 0) ctx.fillRect(bx, barY, Math.min(bw, barX + barW - bx), barH);
       bx += bw + 3;
     }
-    verticalText("0 00000 00000 0", barX + barW + 34, barY + barH / 2, `700 38px ${sans}`, dark, 6);
-    ctx.textAlign = "center";
-    ctx.font = `500 19px ${sans}`;
-    ctx.fillStyle = "rgba(43,43,38,0.6)";
-    ctx.fillText("Barcode to confirm", barX + barW / 2, barY + barH + 28);
+    verticalFit(
+      "0 00000 00000 0", barX + barW + 30, barY + barH / 2, barH - 8, 34, 700, dark, 4,
+    );
 
     // Alcohol statement and legal drinking age lines anchored at the
     // very bottom of the back panel, below the barcode, above the
-    // blend band.
+    // blend band, clear of the barcode numbers and recycle symbol.
     ctx.fillStyle = dark;
     ctx.textAlign = "center";
     ctx.font = `700 30px ${sans}`;
-    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", backX, 1208, 4);
+    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", backX, 1176, 4);
     ctx.font = `500 22px ${sans}`;
-    ctx.fillText("Enjoy responsibly. Legal drinking age only.", backX, 1242);
-    ctx.fillText("À consommer avec modération. Âge légal seulement.", backX, 1272);
+    ctx.fillText("Enjoy responsibly. Legal drinking age only.", backX, 1210);
+    ctx.fillText("À consommer avec modération. Âge légal seulement.", backX, 1242);
+    ctx.font = `500 18px ${sans}`;
+    ctx.fillStyle = "rgba(43,43,38,0.6)";
+    ctx.fillText("Barcode to confirm", backX, 1272);
   }
 
   // Sides
