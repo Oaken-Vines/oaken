@@ -47,23 +47,13 @@ const flavours: Flavour[] = [
   { name: "ROOT", ingredients: "Tamarind · Bitter Orange · Kola", photo: rootPhoto, illustration: illustrationRoot, colour: "#9c5527" },
 ];
 
-const checklist = [
-  "Can proportions and shoulder height",
-  "Type scale for each size",
-  "Side panel artwork and seam position",
-  "Legal and nutrition panel",
-  "Barcode position and size",
-  "Volume mark and alcohol statement",
-  "Top lid and tab finish",
-];
-
-// 250 mL back panel follows the user's reference can layout: Nutrition
+// Can back panels follow the user's reference can layout: Nutrition
 // Facts box, vertical ingredients, PLEASE RECYCLE, large barcode and
 // vertical manufacturer text, with pregnancy warning and best served
 // cold. No logo on the back; name and flavour stay as vertical side
 // text. Nutrition values, formula, manufacturer and barcode are
 // placeholders to confirm.
-const checklist250 = [
+const checklistCan = [
   "Can proportions and shoulder height",
   "Type scale for each size",
   "Side panel artwork and seam position",
@@ -151,14 +141,12 @@ function SizeSection({
             <div className="design-checklist">
               <h4>To finalise for {size} mL</h4>
               <ul>
-                {size === "250" && (
-                  <li>
-                    <Check aria-hidden="true" />
-                    <span>5% alc./vol. and 250 mL volume mark added</span>
-                    <small>Legal copy to confirm</small>
-                  </li>
-                )}
-                {(size === "250" ? checklist250 : checklist).map((item) => (
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>5% alc./vol. and {size} mL volume mark added</span>
+                  <small>Legal copy to confirm</small>
+                </li>
+                {checklistCan.map((item) => (
                   <li key={item}>
                     <CircleDashed aria-hidden="true" />
                     <span>{item}</span>
@@ -325,7 +313,7 @@ function Design() {
       <SizeSection
         size="355"
         reference={reference355}
-        note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 follows the can in the home page lifestyle photograph: outline tree mark with stem and branches in the upper third, OAKEN directly below it, Botanical Sparkling, the blend name, then the fruit illustration, with empty cream space held above."
+        note="Wider can, working size 58 mm diameter by 145 mm tall. The 355 replicates the finished 250 design, appropriated to this size: the wider face opens the type and illustration out, the vertical spacing compresses slightly, and the back grid widens its centre column. Same front stack, OAKEN, Botanical Sparkling, blend name, fruit illustration with colour pop, ingredients on three lines in the blend colour, 5% alc./vol. and 355 mL volume mark, exposed aluminium shoulder in the blend colour with the lid staying aluminium, and a slim blend band low at the bottom. Same back layout too: Nutrition Facts box for a 355 mL serving, vertical ingredients and manufacturer text, PLEASE RECYCLE, large barcode, pregnancy warning and best served cold, no logo on the back. Values, formula, manufacturer and barcode are placeholders to confirm."
       />
 
       <BottleSection />

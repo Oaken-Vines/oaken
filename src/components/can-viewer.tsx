@@ -34,7 +34,7 @@ type SizeSpec = {
 
 const SPECS: Record<"250" | "355", SizeSpec> = {
   "250": { radius: 0.457, height: 2.31, diameterMm: 53, heightMm: 134, wordmark: 138, descriptor: 29, flavourSize: 112, illustrationWidth: 545, ingredientSize: 27, panelWidth: 720, topMargin: 92 },
-  "355": { radius: 0.5, height: 2.5, diameterMm: 58, heightMm: 145, wordmark: 164, descriptor: 34, flavourSize: 118, illustrationWidth: 525, ingredientSize: 38, panelWidth: 800, topMargin: 40 },
+  "355": { radius: 0.5, height: 2.5, diameterMm: 58, heightMm: 145, wordmark: 146, descriptor: 31, flavourSize: 118, illustrationWidth: 575, ingredientSize: 29, panelWidth: 760, topMargin: 92 },
 };
 
 function loadImage(src: string) {
@@ -92,20 +92,6 @@ function drawSpacedFit(
   ctx.restore();
 }
 
-/* ---- 355 mL: lifestyle-can design ----
- * Front composition measured from the home page lifestyle photograph
- * (can body fractions): tree mark 0.23-0.38, OAKEN 0.40-0.47,
- * faint descriptor line 0.52, fruit illustration below the blend name,
- * cream breathing room above the tree. No meadow/bush wrap.
- */
-function seededRandom(seedStart: number) {
-  let seed = seedStart;
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
-
 function desaturate(hex: string, amount: number) {
   const n = parseInt(hex.slice(1), 16);
   const grey = 0x8a8578;
@@ -116,224 +102,18 @@ function desaturate(hex: string, amount: number) {
   return `rgb(${r},${g},${b})`;
 }
 
-function drawTreeMark(
-  ctx: CanvasRenderingContext2D,
-  centreX: number,
-  top: number,
-  height: number,
-  seedStart: number,
-) {
-  // Outline tree, as in the lifestyle reference: a fine scalloped canopy
-  // outline, visible stem/trunk and branches inside, sparse leaf marks.
-  const random = seededRandom(seedStart);
-  const width = height * 0.92;
-  const trunkBase = top + height;
-  const canopyCx = centreX;
-  const canopyCy = top + height * 0.34;
-  const canopyRx = width * 0.5;
-  const canopyRy = height * 0.34;
-  const ink = "rgba(38,66,48,";
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  // Canopy outline: scalloped closed curve, slightly irregular like etching.
-  const bumps = 26;
-  ctx.strokeStyle = `${ink}0.9)`;
-  ctx.lineWidth = Math.max(2, height * 0.011);
-  ctx.beginPath();
-  for (let i = 0; i <= bumps; i++) {
-    const a = (i / bumps) * Math.PI * 2;
-    const wobble = 1 + Math.sin(a * 7 + seedStart) * 0.035 + (random() - 0.5) * 0.03;
-    const x = canopyCx + Math.cos(a) * canopyRx * wobble;
-    const y = canopyCy + Math.sin(a) * canopyRy * wobble;
-    if (i === 0) ctx.moveTo(x, y);
-    else {
-      const pa = ((i - 0.5) / bumps) * Math.PI * 2;
-      const mx = canopyCx + Math.cos(pa) * canopyRx * 1.045;
-      const my = canopyCy + Math.sin(pa) * canopyRy * 1.045;
-      ctx.quadraticCurveTo(mx, my, x, y);
-    }
-  }
-  ctx.stroke();
-
-  // Branches from the trunk head fanning to the canopy edge.
-  const branchHeadY = top + height * 0.66;
-  const branch = (x: number, y: number, angle: number, length: number, depth: number) => {
-    if (depth === 0 || length < 5) return;
-    const endX = x + Math.sin(angle) * length;
-    const endY = y - Math.cos(angle) * length;
-    ctx.strokeStyle = `${ink}${0.6 + depth * 0.12})`;
-    ctx.lineWidth = Math.max(1.2, depth * height * 0.006);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(
-      x + Math.sin(angle) * length * 0.45,
-      y - Math.cos(angle) * length * 0.6,
-      endX,
-      endY,
-    );
-    ctx.stroke();
-    const spread = 0.3 + random() * 0.24;
-    branch(endX, endY, angle - spread, length * 0.7, depth - 1);
-    branch(endX, endY, angle + spread, length * 0.7, depth - 1);
-  };
-  branch(centreX, branchHeadY, 0, height * 0.3, 4);
-  branch(centreX, branchHeadY, -0.55, height * 0.26, 3);
-  branch(centreX, branchHeadY, 0.55, height * 0.26, 3);
-
-  // Sparse small leaf outlines inside the canopy.
-  ctx.lineWidth = Math.max(1.1, height * 0.005);
-  for (let i = 0; i < 46; i++) {
-    const a = random() * Math.PI * 2;
-    const r = Math.sqrt(random()) * 0.86;
-    const x = canopyCx + Math.cos(a) * canopyRx * r;
-    const y = canopyCy + Math.sin(a) * canopyRy * r;
-    const size = height * (0.02 + random() * 0.016);
-    ctx.strokeStyle = `${ink}${0.45 + random() * 0.4})`;
-    ctx.beginPath();
-    ctx.ellipse(x, y, size, size * 0.45, a, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Trunk: two converging lines from canopy to base, slight root flare.
-  ctx.strokeStyle = `${ink}0.95)`;
-  ctx.lineWidth = Math.max(2.2, height * 0.013);
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(centreX + side * width * 0.045, trunkBase);
-    ctx.quadraticCurveTo(
-      centreX + side * width * 0.016,
-      top + height * 0.82,
-      centreX + side * width * 0.008,
-      branchHeadY,
-    );
-    ctx.stroke();
-  }
-}
-
-async function build355LabelTexture(props: CanViewerProps): Promise<HTMLCanvasElement> {
-  const illustration = await loadImage(props.illustration);
-  try {
-    await Promise.race([
-      Promise.all([
-        document.fonts.load('100px "Instrument Serif"'),
-        document.fonts.load('italic 100px "Instrument Serif"'),
-        document.fonts.load('600 40px "DM Sans"'),
-        document.fonts.load('500 40px "DM Sans"'),
-      ]),
-      new Promise((resolve) => setTimeout(resolve, 1200)),
-    ]);
-  } catch { /* fallbacks fine */ }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
-  const ctx = canvas.getContext("2d")!;
-  const serif = '"Instrument Serif", Georgia, serif';
-  const sans = '"DM Sans", Helvetica, Arial, sans-serif';
-  const deepGreen = "#264230";
-
-  const ground = ctx.createLinearGradient(0, 0, 0, TEX_H);
-  ground.addColorStop(0, "#efe3cb");
-  ground.addColorStop(0.5, "#eadbbe");
-  ground.addColorStop(1, "#e6d5b4");
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, TEX_W, TEX_H);
-  const grain = seededRandom(42);
-  ctx.fillStyle = "rgba(120, 100, 70, 0.045)";
-  for (let i = 0; i < 2600; i++) ctx.fillRect(grain() * TEX_W, grain() * TEX_H, 1.6, 1.6);
-
-  const frontX = TEX_W * 0.25;
-  const backX = TEX_W * 0.75;
-  const flavourColour = desaturate(props.colour, 0.42);
-
-  // Front, positions mapped from the lifestyle reference fractions.
-  drawTreeMark(ctx, frontX, TEX_H * 0.145, TEX_H * 0.155, 7712);
-  ctx.textAlign = "center";
-  ctx.fillStyle = deepGreen;
-  ctx.font = `${TEX_H * 0.1}px ${serif}`;
-  drawSpaced(ctx, "OAKEN", frontX, TEX_H * 0.405, 14);
-  // Descriptor at the faint small-text line position of the reference,
-  // blend name below it, bigger and bolder like the can photography.
-  ctx.fillStyle = "rgba(64,72,58,0.68)";
-  ctx.font = `500 ${TEX_H * 0.019}px ${sans}`;
-  drawSpaced(ctx, "BOTANICAL SPARKLING", frontX, TEX_H * 0.45, 9);
-  ctx.fillStyle = props.colour;
-  ctx.strokeStyle = props.colour;
-  ctx.lineWidth = 1.6;
-  ctx.font = `${TEX_H * 0.058}px ${serif}`;
-  drawSpaced(ctx, props.flavourName, frontX, TEX_H * 0.518, 8);
-  // Second pass offset by a hair for weight (serif has no bold cut loaded).
-  drawSpaced(ctx, props.flavourName, frontX + 1.4, TEX_H * 0.518, 8);
-
-  // Fruit illustration, large and centred below the blend name,
-  // as in the can photography. No bush or leaves around it.
-  const illW = 415;
-  const illH = (illustration.height / illustration.width) * illW;
-  const illY = TEX_H * 0.54;
-  ctx.drawImage(illustration, frontX - illW / 2, illY, illW, illH);
-  ctx.fillStyle = "rgba(64,72,58,0.78)";
-  ctx.font = `500 ${TEX_H * 0.0165}px ${sans}`;
-  drawSpaced(ctx, props.ingredients.toUpperCase(), frontX, TEX_H * 0.972, 4);
-
-  // Back, same minimal green-on-cream language.
-  drawTreeMark(ctx, backX, TEX_H * 0.1, TEX_H * 0.105, 4411);
-  ctx.fillStyle = deepGreen;
-  ctx.font = `${TEX_H * 0.062}px ${serif}`;
-  drawSpaced(ctx, "OAKEN", backX, TEX_H * 0.285, 9);
-  ctx.fillStyle = "rgba(64,72,58,0.6)";
-  ctx.font = `500 ${TEX_H * 0.017}px ${sans}`;
-  drawSpaced(ctx, "BOTANICAL SPARKLING", backX, TEX_H * 0.318, 7);
-  ctx.fillStyle = flavourColour;
-  ctx.font = `600 ${TEX_H * 0.022}px ${sans}`;
-  drawSpaced(ctx, props.flavourName, backX, TEX_H * 0.362, 9);
-  ctx.fillStyle = deepGreen;
-  ctx.font = `italic ${TEX_H * 0.034}px ${serif}`;
-  ctx.fillText("Nature, with a little sparkle.", backX, TEX_H * 0.418);
-  ctx.fillStyle = "rgba(64,72,58,0.8)";
-  ctx.font = `500 ${TEX_H * 0.018}px ${sans}`;
-  drawSpaced(ctx, props.ingredients.toUpperCase(), backX, TEX_H * 0.456, 4);
-  ctx.fillText("Enjoy responsibly.", backX, TEX_H * 0.49);
-
-  const zone = (x: number, y: number, w: number, h: number, caption: string) => {
-    ctx.fillStyle = "rgba(244,236,216,0.92)";
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "rgba(58,78,52,0.65)";
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([7, 6]);
-    ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(58,78,52,0.65)";
-    ctx.font = `600 19px ${sans}`;
-    drawSpaced(ctx, caption, x + w / 2, y + 32, 3);
-  };
-  const zoneW = 500;
-  const zoneX = backX - zoneW / 2;
-  zone(zoneX, TEX_H * 0.53, zoneW, 118, "LEGAL COPY TO FINALISE");
-  zone(zoneX, TEX_H * 0.53 + 140, zoneW * 0.58, 168, "NUTRITION");
-  const barX = zoneX + zoneW * 0.64;
-  const barW = zoneW * 0.36;
-  const barY = TEX_H * 0.53 + 140;
-  zone(barX, barY, barW, 168, "BARCODE");
-  ctx.fillStyle = "rgba(43,43,38,0.8)";
-  let bx = barX + 16;
-  let barSeed = 7;
-  while (bx < barX + barW - 20) {
-    barSeed = (barSeed * 48271) % 2147483647;
-    const bw = 2 + (barSeed % 5);
-    if (barSeed % 3 !== 0) ctx.fillRect(bx, barY + 52, bw, 84);
-    bx += bw + 3;
-  }
-  ctx.fillStyle = "rgba(64,72,58,0.8)";
-  ctx.font = `500 ${TEX_H * 0.018}px ${sans}`;
-  drawSpaced(ctx, "355 mL", backX, TEX_H * 0.982, 4);
-
-  return canvas;
-}
-
 async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasElement> {
-  if (props.size === "355") return build355LabelTexture(props);
   const spec = SPECS[props.size];
+  const is355 = props.size === "355";
+  const volume = props.size;
+  // The 355 replicates the finished 250 design, appropriated to its
+  // wider face (58 mm against 53 mm, about 9% more circumference):
+  // type and illustration widths open out about 6%, the illustration
+  // height and vertical gaps compress slightly for the shorter
+  // relative height, and the back grid widens its centre column.
+  // Every factor is 1 for the 250, so that can is unchanged.
+  const typeScale = is355 ? 1.06 : 1;
+  const illScale = is355 ? 1.05 : 1;
   const illustration = await loadImage(props.illustration);
   try {
     await Promise.race([
@@ -365,7 +145,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
   ctx.fillStyle = "rgba(120, 100, 70, 0.05)";
   for (let i = 0; i < 2600; i++) ctx.fillRect(random() * TEX_W, random() * TEX_H, 1.6, 1.6);
 
-  /* 250 mL label measured from the right-hand can photography
+  /* Can label measured from the right-hand can photography
    * (bloom.webp, can body x 128-392, cream body y 182-775 of 512x1024).
    * Photo fractions of can width / cream body height: OAKEN width 0.80,
    * cap height 0.074, baseline 0.159; descriptor width 0.84, baseline
@@ -441,11 +221,11 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
 
   // Front
   {
-    header(frontX, 1, TEX_H * 0.155);
-    blendName(frontX, 1, TEX_H * 0.33);
-    const illW = illustrationWidths[props.flavourName] ?? 605;
-    const illH = TEX_H * 0.4;
-    const illY = TEX_H * 0.365;
+    header(frontX, typeScale, TEX_H * (is355 ? 0.15 : 0.155));
+    blendName(frontX, typeScale, TEX_H * (is355 ? 0.322 : 0.33));
+    const illW = (illustrationWidths[props.flavourName] ?? 605) * illScale;
+    const illH = TEX_H * (is355 ? 0.39 : 0.4);
+    const illY = TEX_H * (is355 ? 0.358 : 0.365);
     // Colour pop matched to the right-hand can photography: the
     // extracted illustration is flat-field corrected and reads muted
     // on cream, so saturation, contrast and depth are lifted per
@@ -466,13 +246,13 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     // Centred in the gap between the illustration bottom (0.765) and
     // the alcohol line (baseline 0.955): block centre at 0.848, so
     // the first of three baselines (44px apart) sits at 0.815.
-    ingredientLines(frontX, TEX_H * 0.815);
+    ingredientLines(frontX, TEX_H * (is355 ? 0.808 : 0.815), is355 ? 1.08 : 1);
     // Alcohol statement and net quantity, centred below ingredients,
     // above the bottom blend band.
     ctx.fillStyle = "#2e2a24";
     ctx.textAlign = "center";
-    ctx.font = `600 34px ${sans}`;
-    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", frontX, TEX_H * 0.955, 4);
+    ctx.font = `600 ${is355 ? 36 : 34}px ${sans}`;
+    drawSpaced(ctx, `5% ALC./VOL. · ${volume} ML`, frontX, TEX_H * 0.955, 4);
   }
 
   // Back: layout replicated from the user's reference can photograph,
@@ -568,14 +348,14 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     };
     // Semibold dark charcoal: noticeable, a little thick, not heavy
     // black. Same size for ingredients and manufacturing details.
-    const legalSize = 22;
+    const legalSize = is355 ? 23 : 22;
     const legalWeight = 600;
     const legalFill = "#262622";
 
     // Nutrition Facts box, upper centre column.
-    const boxX = 1320;
+    const boxX = is355 ? 1305 : 1320;
     const boxY = 86;
-    const boxW = 400;
+    const boxW = is355 ? 430 : 400;
     const boxH = 540;
     ctx.fillStyle = "#fdfcf8";
     ctx.fillRect(boxX, boxY, boxW, boxH);
@@ -592,10 +372,10 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillText("Valeur nutritive", boxX + 14, ny);
     ny += 30;
     ctx.font = `500 24px ${sans}`;
-    ctx.fillText("Serving size  1 can (250 mL)", boxX + 14, ny);
+    ctx.fillText(`Serving size  1 can (${volume} mL)`, boxX + 14, ny);
     ny += 25;
     ctx.font = `500 22px ${sans}`;
-    ctx.fillText("Portion  1 canette (250 mL)", boxX + 14, ny);
+    ctx.fillText(`Portion  1 canette (${volume} mL)`, boxX + 14, ny);
     ny += 14;
     ctx.fillRect(boxX + 12, ny, boxW - 24, 15);
     ny += 36;
@@ -642,11 +422,11 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     // all caps as in the reference, at the shared legal size.
     verticalFixed(
       "INGREDIENTS: FULL LIST, FORMULA AND ALLERGENS TO CONFIRM.",
-      1288, boxY + boxH / 2, legalSize, legalWeight, legalFill,
+      (is355 ? 1278 : 1288), boxY + boxH / 2, legalSize, legalWeight, legalFill,
     );
     verticalFixed(
       "INGRÉDIENTS : LISTE COMPLÈTE ET ALLERGÈNES À CONFIRMER.",
-      1252, boxY + boxH / 2, legalSize, legalWeight, legalFill,
+      (is355 ? 1240 : 1252), boxY + boxH / 2, legalSize, legalWeight, legalFill,
     );
 
     // Manufacturer, vertical EN/FR columns down the right side at
@@ -657,11 +437,11 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     const panelBottom = 1128;
     verticalFixed(
       "Produced and distributed by [company, address, city, province to confirm] · Lot code to confirm",
-      1760, (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
+      (is355 ? 1785 : 1760), (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
     );
     verticalFixed(
       "Produit et distribué par [entreprise, adresse, ville, province à confirmer] · Code de lot à confirmer",
-      1796, (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
+      (is355 ? 1823 : 1796), (panelTop + panelBottom) / 2, legalSize, legalWeight, legalFill,
     );
 
     // Pregnancy warning, boxed in the centre column between the
@@ -685,7 +465,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     // PLEASE RECYCLE, vertical bold bottom-left on the same axis as
     // the ingredients columns, recycle symbol below it on the same
     // axis, clear of the text, the ingredients and the bottom band.
-    const recycleX = 1270;
+    const recycleX = is355 ? 1259 : 1270;
     verticalFit("PLEASE RECYCLE", recycleX, 872, 262, 30, 800, dark, 4);
     ctx.save();
     ctx.translate(recycleX, 1078);
@@ -714,7 +494,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     // manufacturer columns and the bottom legal lines.
     const barX = boxX + 14;
     const barY = warnY + warnH + 26;
-    const barW = 330;
+    const barW = is355 ? 355 : 330;
     const barH = panelBottom - barY;
     ctx.fillStyle = dark;
     let bx = barX;
@@ -735,7 +515,7 @@ async function buildLabelTexture(props: CanViewerProps): Promise<HTMLCanvasEleme
     ctx.fillStyle = dark;
     ctx.textAlign = "center";
     ctx.font = `700 30px ${sans}`;
-    drawSpaced(ctx, "5% ALC./VOL. · 250 ML", backX, 1176, 4);
+    drawSpaced(ctx, `5% ALC./VOL. · ${volume} ML`, backX, 1176, 4);
     ctx.font = `500 22px ${sans}`;
     ctx.fillText("Enjoy responsibly. Legal drinking age only.", backX, 1210);
     ctx.fillText("À consommer avec modération. Âge légal seulement.", backX, 1242);
@@ -855,24 +635,23 @@ export function CanViewer(props: CanViewerProps) {
       scene.add(can);
       const R = spec.radius;
       const H = spec.height;
-      // 250 shoulder matches the photo: a thin exposed aluminium neck
-      // between lid and cream body. 355 keeps its existing proportions.
-      const is250 = propsRef.current.size === "250";
-      const bodyTop = H * (is250 ? 0.94 : 0.885);
-      const bodyBottom = H * (is250 ? 0.028 : 0.016);
-      // Photo lid/neck width is about 0.91 of body diameter on the 250.
-      const neck = is250 ? 0.9 : 0.84;
+      // Both cans share the finished design: a thin exposed aluminium
+      // neck between lid and cream body, proportions appropriated to
+      // each can size.
+      const bodyTop = H * 0.94;
+      const bodyBottom = H * 0.028;
+      // Photo lid/neck width is about 0.91 of body diameter.
+      const neck = 0.9;
 
-      const matte = propsRef.current.size === "355";
+      const matte = false;
       const labelMaterial = new THREE.MeshPhysicalMaterial({
         color: 0xffffff, roughness: matte ? 0.52 : 0.38, metalness: 0.04,
         clearcoat: matte ? 0.28 : 0.65, clearcoatRoughness: matte ? 0.42 : 0.24,
         envMapIntensity: matte ? 0.42 : 0.55,
       });
       // Shoulder (exposed aluminium neck) and base rim get separate
-      // materials: on the 250 the shoulder takes the blend colour while
-      // the lid and base rim stay aluminium; on the 355 both stay cream
-      // exactly as before. Colours are set in applyTexture per flavour.
+      // The shoulder takes the blend colour while the lid and base rim
+      // stay aluminium. Colours are set in applyTexture per flavour.
       const shoulderMaterial = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(CREAM), roughness: 0.4, metalness: 0.04,
         clearcoat: 0.6, clearcoatRoughness: 0.26, envMapIntensity: 0.55,
@@ -903,7 +682,7 @@ export function CanViewer(props: CanViewerProps) {
       body.position.y = (bodyTop + bodyBottom) / 2;
 
       const shoulderPoints: ThreeTypes.Vector2[] = [
-        new THREE.Vector2(R, bodyTop - (propsRef.current.size === "250" ? 0 : 0.02)),
+        new THREE.Vector2(R, bodyTop),
       ];
       const steps = 26;
       for (let i = 0; i <= steps; i++) {
@@ -923,7 +702,7 @@ export function CanViewer(props: CanViewerProps) {
         new THREE.Vector2(R * 0.86, 0.012),
         new THREE.Vector2(R * 0.97, 0.004),
         new THREE.Vector2(R, 0.02),
-        new THREE.Vector2(R, bodyBottom + (propsRef.current.size === "250" ? 0 : 0.02)),
+        new THREE.Vector2(R, bodyBottom),
       ], 160), baseMaterial);
 
       const rimRing = addMesh(new THREE.TorusGeometry(R * neck, 0.016, 24, 140), aluminium);
@@ -998,19 +777,14 @@ export function CanViewer(props: CanViewerProps) {
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
         const previous = labelMaterial.map;
         labelMaterial.map = texture;
-        if (propsRef.current.size === "250") {
-          // Exposed aluminium shoulder in blend colour, lid tip and base
-          // rim remain aluminium silver, as instructed.
-          shoulderMaterial.color.set(propsRef.current.colour);
-          shoulderMaterial.metalness = 0.55;
-          shoulderMaterial.roughness = 0.34;
-          baseMaterial.color.set(0xc9cdcb);
-          baseMaterial.metalness = 0.9;
-          baseMaterial.roughness = 0.38;
-        } else {
-          shoulderMaterial.color.set(CREAM);
-          baseMaterial.color.set(CREAM);
-        }
+        // Exposed aluminium shoulder in blend colour, lid tip and base
+        // rim remain aluminium silver, as instructed.
+        shoulderMaterial.color.set(propsRef.current.colour);
+        shoulderMaterial.metalness = 0.55;
+        shoulderMaterial.roughness = 0.34;
+        baseMaterial.color.set(0xc9cdcb);
+        baseMaterial.metalness = 0.9;
+        baseMaterial.roughness = 0.38;
         shoulderMaterial.needsUpdate = true;
         baseMaterial.needsUpdate = true;
         labelMaterial.needsUpdate = true;
